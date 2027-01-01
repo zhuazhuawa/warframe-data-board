@@ -1,0 +1,170 @@
+# Warframe 数据看板 / Warframe Data Board
+
+一个完全离线的单文件看板：抓取《Warframe》官方公开数据与社区成交行情，生成一份可直接双击打开的 HTML。
+A fully offline, single-file dashboard that collects Warframe's public data and community trade statistics, then renders one HTML file you can open by double-clicking.
+
+---
+
+## 中文
+
+### 一、项目概览
+
+看板每次生成都是一份本地快照：打开时不联网，倒计时按本机时钟走动。界面提供中文与英文切换，默认中文。
+
+四个页签：
+
+| 页签 | 内容 |
+| --- | --- |
+| 商人在卖什么 | 虚空商人 Baro 的位置与库存（杜卡德价格）、Prime 宝库（Varzia）、每日特惠（Darvo） |
+| 今天打什么 | 每日突击（关卡、强化、中文奖励池与掉率）、本周执政官猎杀（目标、三关、源力石颜色、Tau 化概率）、1999 日历（逐日待办数量与奖励）、沉沦之地每周奖励、警报、入侵 |
+| 本周轮换 | 虚空风暴清单、集团任务 |
+| 物品行情 | 全部可交易物品的成交中位价、涨跌幅、区间、成交量与逐日走势 |
+
+### 二、运行环境
+
+- Python 3.9 或更高版本，仅使用标准库，无需 pip 安装任何依赖，也无需虚拟环境。
+- 浏览器使用本机默认浏览器即可；图表库已内置于项目中，不依赖网络 CDN。
+
+### 三、快速开始
+
+1. 双击 `一键更新.cmd`，等待窗口输出完成提示。
+2. 双击 `打开看板.html` 查看。页面为生成时的快照，更新数据后按 F5 刷新即可。
+
+命令行方式：
+
+```bash
+python -m wfboard all              # 抓取 + 生成 + 导出，一条命令跑完
+python -m wfboard all --force      # 忽略本地缓存，全部重新抓取
+python -m wfboard all --skip-market# 只更新官方数据，跳过社区行情
+python -m wfboard fetch|build|site|market|export   # 分步执行
+```
+
+### 四、数据来源
+
+| 类别 | 来源 |
+| --- | --- |
+| 官方动态（商人、突击、警报、入侵、虚空风暴、集团、1999 日历、沉沦之地） | `https://api.warframe.com/cdn/worldState.php` |
+| 物品名、节点名、奖励池、奖励掉率 | 官方 Public Export 导出表（中文与英文各一份） |
+| 成交行情 | warframe.market 公开统计接口，中文物品名取自其公开目录 |
+
+行情抓取遵守以下限制：请求限速（默认 6 次/秒，并发 12）、携带可识别 User-Agent、本地缓存 20 小时、成交记录保留 90 天。上述参数可在 `wfboard/config.py` 中调整。
+
+### 五、口径说明
+
+- **执政官猎杀**：每周一轮、三关连打，通关固定获得 1 个执政官源力石，20% 概率为 Tau 化版本。源力石颜色与本周执政官绑定：Amar 深红、Nira 琥珀、Boreal 蔚蓝。
+- **1999 日历**：按游戏内日历天数排列，逐日列出具数量要求的待办与奖励；奖励统一给出中文名、份数与颜色等具体信息。
+- **沉沦之地**：每周 21 重炼狱，每两重结算一次奖励，第 21 重另计稀有奖励。第 6 / 13 / 20 重的赋能奖励按周固定，看板直接给出当周赋能名称、份数及最高等级效果；其余楼层按奖励范围列出。
+- **突击奖励池**：官方奖励名逐条译为中文，掉率沿用官方公布的百分比。
+- **MOD 与赋能**：按零级与最高等级分别统计，行情页可筛「全部等级 / 只看零级 / 只看满级」。
+- **中位价**：按成交量加权的近期成交中位价，比挂单价更接近真实成交；成交笔数偏少的物品波动较大，不宜作为定价依据。
+
+### 六、目录结构
+
+```
+打开看板.html        生成好的看板，可直接分发
+一键更新.cmd         双击更新（Windows）
+update.ps1           一键更新实际调用的脚本
+使用说明.txt         面向使用者的说明
+wfboard/             抓取、整理与生成看板的程序
+  config.py          接口地址、限速、词表与周常文案
+  fetch.py           官方数据与导出表抓取、名称索引
+  market.py          社区行情抓取与数据集构建
+  build.py           快照构建（页面渲染前的数据整理）
+  site.py            看板渲染
+  site_template.html 页面模板（含中英双语文案与图表逻辑）
+  vendor/            内置图表库
+data/                抓取结果与本地缓存（不纳入版本库）
+```
+
+### 七、已知限制
+
+- 页面为快照，数据新鲜度取决于最近一次更新的时间，页首会标出生成时间与游戏版本。
+- 周常内容（如沉沦之地当周赋能）按周轮换，需要随周次补充对应数据；未收录的周次仅展示奖励范围。
+- 社区行情为玩家成交统计，包含异常挂单与撤单影响，仅作参考。
+
+### 八、声明
+
+本项目为玩家自制工具，与 Digital Extremes 无关联；《Warframe》及相关名称、素材版权归 Digital Extremes 所有。数据来源于公开接口，请遵守各接口的使用条款，避免高频请求。
+
+---
+
+## English
+
+### Overview
+
+Each build produces a local snapshot: the page does not access the network when opened, and countdowns follow the local clock. The interface switches between Chinese and English and defaults to Chinese.
+
+Four tabs:
+
+| Tab | Contents |
+| --- | --- |
+| Vendors | Void Trader Baro's location and stock with ducat prices, Prime Vault (Varzia), daily deal (Darvo) |
+| Today | Daily Sortie (missions, modifiers, localized reward pool with drop rates), weekly Archon Hunt (target, three missions, shard colour, Tauforged chance), 1999 Calendar (per-day objectives with counts and rewards), Descendia weekly rewards, alerts, invasions |
+| This week | Void storm list, syndicate missions |
+| Prices | Median trade prices, 7/30-day change, range, volume and daily trend for every tradable item |
+
+### Requirements
+
+- Python 3.9 or newer. Standard library only: no pip packages, no virtual environment.
+- Any modern browser. The charting library is bundled, so no CDN access is required.
+
+### Quick start
+
+1. Run `一键更新.cmd` and wait for the completion message.
+2. Open `打开看板.html`. The page is a snapshot; refresh after each update.
+
+Command line:
+
+```bash
+python -m wfboard all              # fetch, build, render and export in one pass
+python -m wfboard all --force      # ignore local caches and refetch everything
+python -m wfboard all --skip-market# update official data only
+python -m wfboard fetch|build|site|market|export   # run individual steps
+```
+
+### Data sources
+
+| Category | Source |
+| --- | --- |
+| Live official data (vendors, sortie, alerts, invasions, void storms, syndicates, 1999 Calendar, Descendia) | `https://api.warframe.com/cdn/worldState.php` |
+| Item names, node names, reward pools and drop chances | Official Public Export tables (Chinese and English) |
+| Trade statistics | warframe.market public statistics API; Chinese item names come from its public catalogue |
+
+Market fetching is rate limited (6 requests per second, 12 workers by default), identifies itself with a descriptive User-Agent, caches responses for 20 hours and keeps 90 days of trade history. These values live in `wfboard/config.py`.
+
+### Conventions
+
+- **Archon Hunt**: one rotation per week across three missions; clearing it always grants one Archon Shard, with a 20% chance of a Tauforged version. The shard colour is tied to the boss: Amar crimson, Nira amber, Boreal azure.
+- **1999 Calendar**: ordered by in-game calendar day, listing each day's objectives with their required counts and the corresponding rewards, all with Chinese names, quantities and colours where applicable.
+- **Descendia**: 21 layers per week, rewards settled every second layer, with an additional rare reward on layer 21. Layers 6, 13 and 20 grant arcanes that are fixed for the week; the board shows the exact arcane, its quantity and its max-rank effect. Remaining layers list the reward range.
+- **Sortie reward pool**: official reward names are translated into Chinese; drop chances are the official percentages.
+- **Mods and arcanes**: tracked separately at rank 0 and max rank; the prices tab filters by all ranks, unranked only or maxed only.
+- **Median price**: volume-weighted median of recent trades, closer to actual settlements than listing prices. Items with low volume are volatile and should not be treated as a reference price.
+
+### Repository layout
+
+```
+打开看板.html        Generated board, ready to share
+一键更新.cmd         One-click updater (Windows)
+update.ps1           Script invoked by the updater
+使用说明.txt         End-user guide (Chinese)
+wfboard/             Fetching, processing and rendering code
+  config.py          Endpoints, rate limits, vocabulary and weekly copy
+  fetch.py           Official data and export tables, name index
+  market.py          Market fetching and dataset construction
+  build.py           Snapshot assembly
+  site.py            Board rendering
+  site_template.html Page template with bilingual copy and charts
+  vendor/            Bundled charting library
+data/                Fetched data and local caches (not versioned)
+```
+
+### Known limitations
+
+- The page is a snapshot; freshness depends on the last update, and the header shows both the generation time and the game build.
+- Weekly content such as Descendia arcanes rotates; a new week requires its data to be added, otherwise only the reward range is shown.
+- Community statistics include cancelled and outlier listings and are indicative only.
+
+### Notice
+
+A fan-made tool, not affiliated with Digital Extremes. Warframe and related names and assets are property of Digital Extremes. All data comes from public endpoints; respect each endpoint's terms and avoid aggressive request rates.

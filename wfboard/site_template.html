@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Warframe 官方动态看板 / Official Live Board</title>
+<meta name="description" content="读取 Digital Extremes 官方 worldState 的 Warframe 动态看板：虚空商人库存、Prime 宝库、每日特惠、突击、入侵、警报、虚空风暴，中英双语。" />
+<style>
+  :root{
+    --bg:#0a0e13; --panel:#111820; --panel-2:#0e141b; --line:#1e2936;
+    --gold:#d9b45b; --gold-dim:#8a6f33; --cyan:#5ec8d8; --text:#e6edf6; --muted:#8798a8;
+    --rose:#e0655f; --green:#5fc98a; --violet:#a98bea;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1100px 520px at 12% -10%, rgba(217,180,91,.10), transparent 60%),
+      radial-gradient(900px 460px at 92% 0%, rgba(94,200,216,.08), transparent 62%),
+      var(--bg);
+    color:var(--text);
+    font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1240px;margin:0 auto;padding:18px 20px 64px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:2px 0 16px}
+  .lang-switch{display:inline-flex;gap:2px;background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:3px}
+  .lang-switch button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;padding:4px 12px;border-radius:999px;cursor:pointer}
+  .lang-switch button.on{background:rgba(217,180,91,.16);color:var(--gold)}
+  .topbar .build{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .hero{padding:6px 0 18px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold-dim);margin-bottom:10px}
+  h1{margin:0 0 10px;font-size:clamp(24px,3.2vw,36px);letter-spacing:.01em;font-weight:650}
+  h1 span{color:var(--gold)}
+  .lede{margin:0;color:var(--muted);max-width:80ch}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:12.5px}
+  .chip b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+  .chip.gold{border-color:rgba(217,180,91,.4);color:var(--gold)}
+  .tabs{display:flex;gap:8px;margin:22px 0 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .tabs button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:15px;padding:10px 16px;cursor:pointer;position:relative;border-radius:10px 10px 0 0}
+  .tabs button:hover{color:var(--text);background:rgba(255,255,255,.02)}
+  .tabs button.on{color:var(--gold)}
+  .tabs button.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;background:var(--gold);border-radius:2px}
+  .tabs button small{display:block;font-size:11px;color:var(--muted)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px}
+  .card h2{margin:0 0 6px;font-size:16.5px;font-weight:620;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .card .hint{margin:0 0 14px;color:var(--muted);font-size:12.5px;line-height:1.6}
+  .badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11.5px;border:1px solid var(--line);background:var(--panel-2);color:var(--muted)}
+  .badge.on{border-color:rgba(95,201,138,.45);color:var(--green)}
+  .badge.off{border-color:rgba(135,152,168,.35);color:var(--muted)}
+  .badge.soon{border-color:rgba(217,180,91,.45);color:var(--gold)}
+  .kv{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 14px;font-size:13px;color:var(--muted)}
+  .kv b{color:var(--text);font-weight:600}
+  .kv .cd{color:var(--gold);font-variant-numeric:tabular-nums}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  thead th{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.04em;text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  thead th.l{text-align:left}
+  tbody tr:nth-child(even){background:rgba(255,255,255,.015)}
+  tbody tr:hover{background:rgba(217,180,91,.06)}
+  td{padding:8px 10px;border-bottom:1px solid rgba(30,41,54,.65);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  td.l{text-align:left;white-space:normal}
+  td .alias{display:block;font-size:11.5px;color:var(--muted)}
+  .list{display:grid;gap:10px}
+  .row{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .row .head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+  .row .title{font-weight:600;font-size:14.5px}
+  .row .sub{color:var(--muted);font-size:12.5px}
+  .row .meta{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12.5px;margin-top:6px}
+  .row .rewards{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.row .rewards .pill{max-width:100%;white-space:normal;line-height:1.45}
+.row .rewards .pill-wide{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.row .rewards .pill-wide em{font-style:normal;color:var(--muted);font-size:12px}
+  .pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;background:rgba(217,180,91,.10);border:1px solid rgba(217,180,91,.28);color:var(--gold);font-size:12px}
+  .pill.cyan{background:rgba(94,200,216,.10);border-color:rgba(94,200,216,.30);color:var(--cyan)}
+  .pill.violet{background:rgba(169,139,234,.12);border-color:rgba(169,139,234,.30);color:var(--violet)}
+  .bar{height:7px;border-radius:999px;background:#16202b;overflow:hidden;margin-top:9px}
+  .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--cyan),var(--gold))}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:900px){.grid2{grid-template-columns:1fr}}
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+  .tier{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .tier h3{margin:0 0 8px;font-size:13.5px;color:var(--gold);font-weight:600}
+  .tier ul{margin:0;padding-left:18px}
+  .tier li{font-size:12.8px;color:var(--text)}
+  .tier li span{color:var(--muted);font-variant-numeric:tabular-nums}
+  .empty{color:var(--muted);font-size:13px;padding:8px 0}
+  .hidden{display:none !important}
+  footer{margin-top:38px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;line-height:1.75}
+  footer a{color:var(--gold);text-decoration:none}
+  footer a:hover{text-decoration:underline}
+  .author{display:flex;justify-content:center;margin:22px 0 0}
+  .author a{display:inline-flex;align-items:center;gap:9px;padding:8px 15px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);text-decoration:none;font-size:13px}
+  .author a:hover{border-color:var(--gold-dim);color:var(--gold);text-decoration:none}
+  .author svg{width:17px;height:17px;fill:currentColor;flex:none}
+  .author b{color:var(--gold);font-weight:600;letter-spacing:.02em}
+  .author .sep{color:var(--muted);opacity:.7;margin:0 3px}
+  .latestNote{margin:12px auto 0;max-width:760px;text-align:center;font-size:12.5px;color:var(--muted)}
+  /* ---------- 行情页 ---------- */
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+  .search{position:relative;flex:1 1 240px;min-width:190px}
+  .search input{width:100%;padding:9px 12px 9px 34px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);font-size:14px;outline:none;font-family:inherit}
+  .search input:focus{border-color:var(--gold-dim);box-shadow:0 0 0 3px rgba(217,180,91,.10)}
+  .search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);opacity:.5}
+  .seg{display:inline-flex;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+  .seg button{border:0;background:transparent;color:var(--muted);padding:6px 10px;border-radius:8px;font-size:13px;cursor:pointer;white-space:nowrap;font-family:inherit}
+  .seg button:hover{color:var(--text)}
+  .seg button.on{background:rgba(217,180,91,.16);color:var(--gold)}
+  .btn{border:1px solid var(--line);background:var(--panel-2);color:var(--text);padding:8px 13px;border-radius:10px;cursor:pointer;font-size:13px;font-family:inherit}
+  .btn:hover{border-color:var(--gold-dim)}
+  .btn.ghost{color:var(--muted)}
+  .num{display:inline-flex;align-items:center;gap:7px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+  .num:focus-within{border-color:var(--gold-dim);box-shadow:0 0 0 3px rgba(217,180,91,.10)}
+  .num input{width:84px;background:transparent;border:0;outline:none;color:var(--text);font-size:13.5px;font-family:inherit;font-variant-numeric:tabular-nums;text-align:right}
+  .num input::-webkit-outer-spin-button,.num input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .filter-note{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:auto}
+  select{background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;font-family:inherit;cursor:pointer;max-width:240px}
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+  .ptable{min-width:940px}
+  .ptable thead th{position:sticky;top:0;background:#0d131a;cursor:pointer;user-select:none;padding:11px 10px}
+  .ptable thead th:hover{color:var(--gold)}
+  .ptable thead th.active{color:var(--gold)}
+  .ptable thead th .arrow{opacity:.6;font-size:10px;margin-left:3px}
+  .ptable tbody tr{cursor:pointer}
+  .ptable tbody tr.on{background:rgba(217,180,91,.12)}
+  .ptable td .nm{display:block;font-weight:550;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+  .ptable td .alias{display:block;font-size:11.5px;color:var(--muted);max-width:280px;overflow:hidden;text-overflow:ellipsis}
+  .arcanes{margin:6px 0 2px}
+  .arc-title{font-size:11px;color:var(--dim);letter-spacing:.04em;margin-bottom:4px}
+  .arcanes ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+  .arcanes li{font-size:12px;line-height:1.55;color:var(--text)}
+  .arcanes li b{color:var(--gold);font-weight:600;margin-right:6px}
+  .arcanes li span{color:var(--dim)}
+  .pill.gold{background:rgba(217,180,91,.13);color:var(--gold);border:1px solid rgba(217,180,91,.3)}
+  .pill.rank{margin-left:6px;font-size:11px;padding:1px 6px;border-radius:6px;background:rgba(94,200,216,.13);color:#7fdbe8;border:1px solid rgba(94,200,216,.3)}
+  .up{color:var(--rose)}
+  .down{color:var(--green)}
+  .flat{color:var(--muted)}
+  .more{display:block;width:100%;margin-top:14px;padding:11px;border-radius:10px;border:1px dashed var(--line);background:transparent;color:var(--muted);cursor:pointer;font-family:inherit;font-size:13px}
+  .more:hover{border-color:var(--gold-dim);color:var(--gold)}
+  .chart{width:100%;height:400px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="lang-switch" id="langSwitch">
+      <button data-lang="zh" class="on">中文</button>
+      <button data-lang="en">EN</button>
+    </div>
+    <div class="build" id="buildInfo"></div>
+  </div>
+
+  <section class="hero">
+    <div class="eyebrow" data-i18n="hero.eyebrow"></div>
+    <h1 data-i18n-html="hero.title"></h1>
+    <p class="lede" data-i18n="hero.lede"></p>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <div class="tabs" id="tabs">
+    <button data-tab="market" class="on"><span data-i18n="tab.market"></span><small data-i18n="tab.marketSub"></small></button>
+    <button data-tab="fight"><span data-i18n="tab.fight"></span><small data-i18n="tab.fightSub"></small></button>
+    <button data-tab="weekly"><span data-i18n="tab.weekly"></span><small data-i18n="tab.weeklySub"></small></button>
+    <button data-tab="prices"><span data-i18n="tab.prices"></span><small data-i18n="tab.pricesSub"></small></button>
+  </div>
+
+  <!-- ============ 商人 ============ -->
+  <section id="view-market">
+    <div class="card" id="baroCard">
+      <h2><span data-i18n="baro.title"></span><span class="badge" id="baroBadge"></span></h2>
+      <p class="hint" data-i18n="baro.hint"></p>
+      <div class="kv" id="baroMeta"></div>
+      <div id="baroBody"></div>
+    </div>
+
+    <div class="card" id="varziaCard">
+      <h2><span data-i18n="varzia.title"></span><span class="badge" id="varziaBadge"></span></h2>
+      <p class="hint" data-i18n="varzia.hint"></p>
+      <div class="kv" id="varziaMeta"></div>
+      <div id="varziaBody"></div>
+    </div>
+
+    <div class="card" id="darvoCard">
+      <h2><span data-i18n="darvo.title"></span></h2>
+      <p class="hint" data-i18n="darvo.hint"></p>
+      <div id="darvoBody"></div>
+    </div>
+  </section>
+
+  <!-- ============ 战斗 ============ -->
+  <section id="view-fight" class="hidden">
+    <div class="card">
+      <h2><span data-i18n="sortie.title"></span><span class="badge" id="sortieBadge"></span></h2>
+      <p class="hint" data-i18n="sortie.hint"></p>
+      <div class="kv" id="sortieMeta"></div>
+      <div id="sortieBody"></div>
+    </div>
+
+    <div class="card">
+      <h2><span data-i18n="archon.title"></span><span class="badge" id="archonBadge"></span></h2>
+      <p class="hint" data-i18n="archon.hint"></p>
+      <div class="kv" id="archonMeta"></div>
+      <div id="archonBody"></div>
+    </div>
+
+    <div class="card">
+      <h2><span data-i18n="calendar.title"></span></h2>
+      <p class="hint" data-i18n="calendar.hint"></p>
+      <div class="list" id="calendarBody"></div>
+    </div>
+
+    <div class="card">
+      <h2><span data-i18n="descent.title"></span></h2>
+      <p class="hint" data-i18n="descent.hint"></p>
+      <div class="cols" id="descentBody"></div>
+    </div>
+
+    <div class="card">
+      <h2><span data-i18n="alert.title"></span></h2>
+      <p class="hint" data-i18n="alert.hint"></p>
+      <div class="list" id="alertBody"></div>
+    </div>
+
+    <div class="card">
+      <h2><span data-i18n="invasion.title"></span></h2>
+      <p class="hint" data-i18n="invasion.hint"></p>
+      <div class="list" id="invasionBody"></div>
+    </div>
+  </section>
+
+  <!-- ============ 轮换 ============ -->
+  <section id="view-weekly" class="hidden">
+    <div class="card">
+      <h2><span data-i18n="storm.title"></span></h2>
+      <p class="hint" data-i18n="storm.hint"></p>
+      <div class="list" id="stormBody"></div>
+    </div>
+    <div class="card">
+      <h2><span data-i18n="syndicate.title"></span></h2>
+      <p class="hint" data-i18n="syndicate.hint"></p>
+      <div class="cols" id="syndicateBody"></div>
+    </div>
+  </section>
+
+  <!-- ============ 行情 ============ -->
+  <section id="view-prices" class="hidden">
+    <div class="card">
+      <h2><span data-i18n="prices.list"></span></h2>
+      <p class="hint" data-i18n="prices.listHint"></p>
+      <div class="controls">
+        <label class="search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
+          <input id="pq" type="search" autocomplete="off" placeholder="" />
+        </label>
+        <select id="pcat"></select>
+        <div class="seg" id="prank"></div>
+        <div class="seg" id="pvol"></div>
+        <label class="num">
+          <span data-i18n="pvol.custom"></span>
+          <input id="pmin" type="number" min="0" step="10" inputmode="numeric" />
+        </label>
+        <button class="btn ghost" id="preset" data-i18n="btn.reset"></button>
+        <span class="filter-note" id="pnote"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="ptable">
+          <thead>
+            <tr>
+              <th class="l" data-pkey="name" data-i18n="pth.name"></th>
+              <th class="l" data-pkey="cat" data-i18n="pth.cat"></th>
+              <th data-pkey="price" data-i18n="pth.price"></th>
+              <th data-pkey="pct7" data-i18n="pth.pct7"></th>
+              <th data-pkey="pct30" data-i18n="pth.pct30"></th>
+              <th data-pkey="min" data-i18n="pth.min"></th>
+              <th data-pkey="max" data-i18n="pth.max"></th>
+              <th data-pkey="vol7" data-i18n="pth.vol7"></th>
+              <th data-pkey="vol30" data-i18n="pth.vol30"></th>
+              <th data-pkey="last" data-i18n="pth.last"></th>
+            </tr>
+          </thead>
+          <tbody id="ptbody"></tbody>
+        </table>
+      </div>
+      <button class="more hidden" id="pmore"></button>
+    </div>
+
+    <div class="card">
+      <h2><span data-i18n="prices.item"></span></h2>
+      <p class="hint" data-i18n="prices.itemHint"></p>
+      <div class="row" style="margin-bottom:12px">
+        <div class="head">
+          <div class="title" id="pname">—</div>
+          <div class="sub" id="pslug"></div>
+        </div>
+        <div class="meta" id="pmini"></div>
+      </div>
+      <div class="chart" id="pchart" style="height:400px"></div>
+    </div>
+  </section>
+
+  <footer>
+    <p data-i18n="foot.caliber"></p>
+    <p data-i18n-html="foot.source"></p>
+    <p class="author">
+      <a id="authorLink" href="https://github.com/zhuazhuawa" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55v-2.1c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.73 0c2.19-1.49 3.15-1.18 3.15-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5z"/></svg>
+        <b>hi12315</b><span class="sep">|</span><span data-i18n="foot.author"></span>
+      </a>
+    </p>
+    <p class="latestNote" data-i18n="foot.latest"></p>
+  </footer>
+</div>
+
+<script>/*__ECHARTS__*/</script>
+<script>
+const DATA = /*__DATA__*/;
+const META = DATA.meta;
+
+const I18N = {
+  zh: {
+    "hero.eyebrow": "WARFRAME · 官方动态",
+    "hero.title": "Warframe <span>官方动态看板</span>",
+    "hero.lede": "查看虚空商人库存、Prime 宝库、每日特惠、突击、警报、入侵与虚空风暴，以及本周执政官猎杀、1999 日历与沉沦之地奖励；另设全物品成交行情页。",
+    "chip.generated": "快照时间",
+    "chip.server": "官方服务器时间",
+    "chip.source": "数据源",
+    "chip.build": "游戏版本",
+    "tab.market": "商人在卖什么",
+    "tab.marketSub": "虚空商人 / 宝库 / 特惠",
+    "tab.fight": "今天打什么",
+    "tab.fightSub": "突击 / 警报 / 入侵",
+    "tab.weekly": "本周轮换",
+    "tab.weeklySub": "虚空风暴 / 集团任务",
+    "baro.title": "虚空商人 Baro'Ki Teel",
+    "baro.hint": "库存与价格以杜卡德、现金结算。",
+    "baro.active": "已到达",
+    "baro.waiting": "还没到",
+    "baro.gone": "已离开",
+    "baro.arriveIn": "还有 {t} 到达",
+    "baro.leaveIn": "还有 {t} 离开",
+    "baro.arriveAt": "到达时间",
+    "baro.leaveAt": "离开时间",
+    "baro.node": "地点",
+    "baro.emptyWaiting": "商人尚未抵达，到货后显示完整库存与价格。",
+    "baro.empty": "这次库存是空的。",
+    "th.item": "物品",
+    "th.ducats": "杜卡德",
+    "th.credits": "现金",
+    "th.count": "数量",
+    "th.aya": "阿耶",
+    "th.regal": "御品阿耶",
+    "varzia.title": "Prime 宝库 · 瓦尔齐亚",
+    "varzia.hint": "Prime 宝库兑换清单，以阿耶与御品阿耶结算。",
+    "varzia.active": "营业中",
+    "varzia.waiting": "未开放",
+    "varzia.node": "地点",
+    "varzia.empty": "目前没有读到宝库清单。",
+    "darvo.title": "每日特惠 · Darvo",
+    "darvo.hint": "每日轮换的折扣商品，按官方定价出售，库存有限。",
+    "darvo.discount": "折扣",
+    "darvo.price": "原价 / 现价",
+    "darvo.sold": "已售 / 总量",
+    "darvo.endIn": "还有 {t} 结束",
+    "sortie.title": "每日突击",
+    "sortie.hint": "三轮连续任务，全部完成后按以下奖励池结算。",
+    "sortie.boss": "首领",
+    "sortie.endIn": "还有 {t} 刷新",
+    "sortie.stage": "第 {n} 关",
+    "sortie.rewardTier": "突击奖励池",
+    "alert.title": "警报",
+    "alert.hint": "限时任务，完成后获得所列奖励。",
+    "alert.empty": "现在没有警报。",
+    "alert.levels": "敌人等级 {a}–{b}",
+    "alert.credits": "{n} 现金",
+    "invasion.title": "入侵",
+    "invasion.hint": "进度达到 100% 结束，奖励按所支持的阵营发放。",
+    "invasion.attacker": "进攻方",
+    "invasion.defender": "防守方",
+    "invasion.done": "已结束",
+    "invasion.progress": "进度",
+    "invasion.reward": "奖励",
+    "storm.title": "虚空风暴",
+    "storm.hint": "虚空裂缝中的航道星舰任务，附带额外奖励。",
+    "storm.empty": "现在没有虚空风暴。",
+    "storm.tier": "裂缝等级",
+    "storm.endIn": "还有 {t} 结束",
+    "syndicate.title": "本周集团任务",
+    "syndicate.hint": "各集团本周任务节点，完成后获得声望。",
+    "syndicate.nodes": "{n} 个节点",
+    "syndicate.empty": "现在没有集团任务。",
+    "foot.caliber": "数据口径：商人、突击、警报、入侵与轮换均取自 Digital Extremes 官方公开数据；物品行情取自 warframe.market 公开成交统计。页面为生成时快照，倒计时按本机时钟计时，不联网。",
+    "foot.source": "数据来源：官方 worldState 接口 + 官方 Public Export 导出表；行情为 warframe.market 的公开成交统计接口。",
+    "foot.author": "项目主页",
+    "foot.latest": "查看最新数据，请重新运行项目根目录的「一键更新.cmd」生成页面。",
+    "unit.day": "天", "unit.hour": "小时", "unit.min": "分", "unit.sec": "秒",
+    "na": "—",
+    "tab.prices": "物品行情",
+    "tab.pricesSub": "全部可交易物品",
+    "prices.list": "行情榜",
+    "prices.listHint": "点击表头排序，再次点击反向；点击表格行查看对应走势。价格单位为白金；MOD 与赋能按零级、满级分别统计，可用等级筛选只看零级或只看满级；成交量下限可自定义。「—」表示缺少可比的历史窗口。",
+    "prices.item": "单品走势",
+    "prices.itemHint": "点击任一行切换物品：曲线为每日中位价，柱状为当日成交量。",
+    "pth.name": "物品",
+    "pth.cat": "分类",
+    "pth.price": "中位价",
+    "pth.pct7": "7 日",
+    "pth.pct30": "30 日",
+    "pth.min": "区间最低",
+    "pth.max": "区间最高",
+    "pth.vol7": "7 日成交",
+    "pth.vol30": "30 日成交",
+    "pth.last": "最后成交",
+    "btn.reset": "重置",
+    "btn.more": "显示更多（还剩 {n} 项）",
+    "pl.search": "搜索中文名、英文名或物品代号…",
+    "pcat.all": "全部分类",
+    "pvol.any": "不限成交量",
+    "pvol.custom": "自定义最低成交量",
+    "prank.all": "全部等级",
+    "prank.zero": "只看零级",
+    "prank.max": "只看满级",
+    "rank.zero": "零级",
+    "rank.max": "满级",
+    "prices.empty": "无匹配物品，可更换关键词或调低成交量下限。",
+    "pm.median": "最新中位价",
+    "pm.avg30": "30 日加权中位",
+    "pm.vol30": "30 日成交",
+    "pm.range": "区间最低 / 最高",
+    "pm.last": "最后成交日",
+    "pm.days": "有成交天数",
+    "unit.plat": "白金",
+    "unit.trade": "笔",
+    "unknownNode": "未知节点",
+    "sortie.noRewards": "未获取到奖励池数据。",
+    "archon.title": "本周执政官猎杀",
+    "archon.hint": "每周开放一次，三轮连续任务，通关后获得 1 个执政官源力石。",
+    "archon.boss": "目标",
+    "archon.reward": "奖励",
+    "archon.tau": "20% 概率为 Tau 化",
+    "archon.from": "开始",
+    "archon.to": "结束",
+    "archon.startsIn": "还有 {t} 开始",
+    "archon.empty": "本周无执政官猎杀数据。",
+    "calendar.title": "1999 日历（本周）",
+    "calendar.hint": "按 1999 日历天数排列，逐日列出待办与奖励。",
+    "calendar.day": "第 {n} 天",
+    "calendar.todo": "待办",
+    "calendar.prize": "奖励",
+    "calendar.empty": "本周无 1999 日历数据。",
+    "descent.title": "沉沦之地 · 每周奖励",
+    "descent.hint": "沉沦之地每周 21 重炼狱，每两重结算一次奖励，第 21 重另计稀有奖励；普通与钢铁之路奖励各自独立。",
+    "descent.layer": "{n}",
+    "descent.normal": "普通难度",
+    "descent.arcanes": "沉沦之地专属赋能（钢铁之路，效果按最高等级）",
+    "descent.steel": "钢铁之路",
+    "storm.label": "裂缝等级"
+  },
+  en: {
+    "hero.eyebrow": "WARFRAME · OFFICIAL LIVE",
+    "hero.title": "Warframe <span>Official Live Board</span>",
+    "hero.lede": "Void Trader stock, the Prime Vault, Darvo's daily deal, sortie, alerts, invasions and void storms, plus this week's Archon Hunt, 1999 Calendar and Descendia rewards; a separate tab covers closed-trade prices for every tradable item.",
+    "chip.generated": "Snapshot",
+    "chip.server": "Server time",
+    "chip.source": "Source",
+    "chip.build": "Build",
+    "tab.market": "Vendors",
+    "tab.marketSub": "Baro / Vault / Deal",
+    "tab.fight": "Today",
+    "tab.fightSub": "Sortie / Alerts / Invasions",
+    "tab.weekly": "This week",
+    "tab.weeklySub": "Void storms / Syndicates",
+    "baro.title": "Void Trader · Baro'Ki Teel",
+    "baro.hint": "Stock and prices are settled in ducats and credits.",
+    "baro.active": "In town",
+    "baro.waiting": "Not here yet",
+    "baro.gone": "Left",
+    "baro.arriveIn": "Arrives in {t}",
+    "baro.leaveIn": "Leaves in {t}",
+    "baro.arriveAt": "Arrival",
+    "baro.leaveAt": "Departure",
+    "baro.node": "Location",
+    "baro.emptyWaiting": "The trader has not arrived yet; the full stock and prices appear once he does.",
+    "baro.empty": "This visit has an empty stock.",
+    "th.item": "Item",
+    "th.ducats": "Ducats",
+    "th.credits": "Credits",
+    "th.count": "Qty",
+    "th.aya": "Aya",
+    "th.regal": "Regal Aya",
+    "varzia.title": "Prime Vault · Varzia",
+    "varzia.hint": "Prime Vault exchange list, settled in Aya and Regal Aya.",
+    "varzia.active": "Open",
+    "varzia.waiting": "Closed",
+    "varzia.node": "Location",
+    "varzia.empty": "No vault list available right now.",
+    "darvo.title": "Daily Deal · Darvo",
+    "darvo.hint": "A rotating daily deal sold at the official price, in limited quantity.",
+    "darvo.discount": "Discount",
+    "darvo.price": "Was / Now",
+    "darvo.sold": "Sold / Total",
+    "darvo.endIn": "Ends in {t}",
+    "sortie.title": "Daily Sortie",
+    "sortie.hint": "Three consecutive missions; the reward pool below is rolled on full completion.",
+    "sortie.boss": "Boss",
+    "sortie.endIn": "Resets in {t}",
+    "sortie.stage": "Stage {n}",
+    "sortie.rewardTier": "Sortie reward pool",
+    "alert.title": "Alerts",
+    "alert.hint": "Time-limited mission; the listed rewards are granted on completion.",
+    "alert.empty": "No alerts right now.",
+    "alert.levels": "Enemy level {a}–{b}",
+    "alert.credits": "{n} credits",
+    "invasion.title": "Invasions",
+    "invasion.hint": "Ends at 100% progress; rewards follow the side you supported.",
+    "invasion.attacker": "Attacker",
+    "invasion.defender": "Defender",
+    "invasion.done": "Finished",
+    "invasion.progress": "Progress",
+    "invasion.reward": "Reward",
+    "storm.title": "Void Storms",
+    "storm.hint": "Railjack mission inside a Void fissure, with additional rewards.",
+    "storm.empty": "No void storms right now.",
+    "storm.tier": "Tier",
+    "storm.endIn": "Ends in {t}",
+    "syndicate.title": "Syndicate missions this week",
+    "syndicate.hint": "This week's syndicate mission nodes; standing is granted on completion.",
+    "syndicate.nodes": "{n} nodes",
+    "syndicate.empty": "No syndicate missions right now.",
+    "foot.caliber": "Data: vendors, sortie, alerts, invasions and rotations come from Digital Extremes' public data; item prices come from warframe.market public trade statistics. The page is a snapshot taken at generation time; countdowns run on the local clock and no network access is required.",
+    "foot.source": "Source: the official worldState endpoint and official Public Export tables; prices from warframe.market's public statistics API.",
+    "foot.author": "project home",
+    "foot.latest": "For the latest data, run the update script in the project root again.",
+    "unit.day": "d", "unit.hour": "h", "unit.min": "m", "unit.sec": "s",
+    "na": "—",
+    "tab.prices": "Prices",
+    "tab.pricesSub": "All tradable items",
+    "prices.list": "Price board",
+    "prices.listHint": "Click a header to sort and again to reverse; click a row to load its chart. Prices are in platinum; mods and arcanes are tracked at rank 0 and max rank separately and can be filtered by rank; the volume floor is adjustable. A dash means no comparable historical window.",
+    "prices.item": "Item trend",
+    "prices.itemHint": "Click any row to switch item: the line is the daily median price, the bars are daily volume.",
+    "pth.name": "Item",
+    "pth.cat": "Category",
+    "pth.price": "Median",
+    "pth.pct7": "7d",
+    "pth.pct30": "30d",
+    "pth.min": "Low",
+    "pth.max": "High",
+    "pth.vol7": "7d vol",
+    "pth.vol30": "30d vol",
+    "pth.last": "Last trade",
+    "btn.reset": "Reset",
+    "btn.more": "Show more ({n} left)",
+    "pl.search": "Search by Chinese name, English name or item code…",
+    "pcat.all": "All categories",
+    "pvol.any": "Any volume",
+    "pvol.custom": "Min trades",
+    "prank.all": "All ranks",
+    "prank.zero": "Unranked only",
+    "prank.max": "Maxed only",
+    "rank.zero": "Unranked",
+    "rank.max": "Maxed",
+    "prices.empty": "No matching items; try another keyword or lower the volume floor.",
+    "pm.median": "Latest median",
+    "pm.avg30": "30d weighted median",
+    "pm.vol30": "30d trades",
+    "pm.range": "Range low / high",
+    "pm.last": "Last trade",
+    "pm.days": "Days traded",
+    "unit.plat": "plat",
+    "unit.trade": "trades",
+    "unknownNode": "Unknown node",
+    "sortie.noRewards": "No reward pool data available.",
+    "archon.title": "Weekly Archon Hunt",
+    "archon.hint": "Open once per week, three consecutive missions, one Archon Shard on full completion.",
+    "archon.boss": "Target",
+    "archon.reward": "Reward",
+    "archon.tau": "20% chance to be Tauforged",
+    "archon.from": "Starts",
+    "archon.to": "Ends",
+    "archon.startsIn": "starts in {t}",
+    "archon.empty": "No Archon Hunt data this week.",
+    "calendar.title": "1999 Calendar (this week)",
+    "calendar.hint": "Listed by 1999 calendar day, with that day's To Dos and Prizes.",
+    "calendar.day": "Day {n}",
+    "calendar.todo": "To Do",
+    "calendar.prize": "Prize",
+    "calendar.empty": "No 1999 Calendar data this week.",
+    "descent.title": "Descendia weekly rewards",
+    "descent.hint": "21 Infernums per week; a reward is settled every two layers plus a rare reward on layer 21. Normal and Steel Path tables are separate.",
+    "descent.layer": "{n}",
+    "descent.normal": "Normal",
+    "descent.arcanes": "Descendia arcanes (Steel Path, max rank effects)",
+    "descent.steel": "Steel Path",
+    "storm.label": "Tier"
+  }
+};
+
+let LANG = "zh";
+try { const saved = localStorage.getItem("wfboard.lang"); if (saved === "en") LANG = "en"; } catch (e) {}
+function t(key, vars) {
+  let text = (I18N[LANG] && I18N[LANG][key]) || (I18N.zh[key] || key);
+  if (vars) Object.keys(vars).forEach(k => { text = String(text).replace("{" + k + "}", vars[k]); });
+  return text;
+}
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const n = obj => (!obj ? "" : (LANG === "zh" ? (obj.zh || obj.en || "") : (obj.en || obj.zh || "")));
+const nodeText = obj => (n(obj) || t("unknownNode"));
+const alt = obj => (!obj ? "" : (LANG === "zh" ? (obj.zh && obj.en && obj.zh !== obj.en ? obj.en : "") : (obj.en && obj.zh && obj.zh !== obj.en ? obj.zh : "")));
+const pad = v => String(v).padStart(2, "0");
+
+/* 用官方服务器时间做基准，之后按本地时钟走 */
+const BASE_EPOCH = (META.now_epoch || Math.floor(Date.now() / 1000)) * 1000;
+const BASE_LOCAL = Date.now();
+const serverNow = () => BASE_EPOCH + (Date.now() - BASE_LOCAL);
+
+function countdown(target) {
+  if (!target) return null;
+  const ms = new Date(target).getTime() - serverNow();
+  if (isNaN(ms)) return null;
+  if (ms <= 0) return { done: true, text: "" };
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const parts = [];
+  if (d) parts.push(d + t("unit.day"));
+  if (d || h) parts.push(h + t("unit.hour"));
+  if (!d) parts.push(m + t("unit.min"));
+  if (!d && !h) parts.push(pad(sec) + t("unit.sec"));
+  return { done: false, text: parts.join(" ") };
+}
+
+function fmtTime(target) {
+  if (!target) return t("na");
+  const d = new Date(target);
+  if (isNaN(d.getTime())) return t("na");
+  const local = new Date(d.getTime());
+  const p = v => pad(v);
+  return `${local.getMonth() + 1}/${local.getDate()} ${p(local.getHours())}:${p(local.getMinutes())}`;
+}
+
+/* ---------------- 静态文案 ---------------- */
+function applyStatic() {
+  document.documentElement.lang = LANG === "zh" ? "zh-CN" : "en";
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+  document.title = LANG === "zh" ? "Warframe 官方动态看板" : "Warframe Official Live Board";
+  document.getElementById("buildInfo").textContent =
+    `${META.source} · ${META.build_label || ""} · ${META.generated_at}`;
+  const chips = [
+    `${t("chip.generated")} <b>${esc(META.generated_at)}</b>`,
+    `${t("chip.server")} <b>${esc(fmtTime(META.server_time))}</b>`,
+    `${t("chip.build")} <b>${esc(META.build_label || t("na"))}</b>`,
+    `${t("chip.source")} <b>DE worldState</b>`
+  ];
+  document.getElementById("chips").innerHTML = chips.map((c, i) =>
+    `<span class="chip${i === 0 ? " gold" : ""}">${c}</span>`).join("");
+}
+
+/* ---------------- 商人 ---------------- */
+function renderBaro() {
+  const baro = DATA.baro || {};
+  const badge = document.getElementById("baroBadge");
+  badge.className = "badge " + (baro.state === "active" ? "on" : baro.state === "waiting" ? "soon" : "off");
+  badge.textContent = t("baro." + (baro.state === "active" ? "active" : baro.state === "waiting" ? "waiting" : "gone"));
+
+  const cd = countdown(baro.state === "active" ? baro.end : baro.start);
+  const meta = [];
+  if (baro.node && n(baro.node)) meta.push(`<span>${t("baro.node")}：<b>${esc(n(baro.node))}</b></span>`);
+  if (baro.start) meta.push(`<span>${t("baro.arriveAt")}：<b>${esc(fmtTime(baro.start))}</b></span>`);
+  if (baro.end) meta.push(`<span>${t("baro.leaveAt")}：<b>${esc(fmtTime(baro.end))}</b></span>`);
+  if (cd && !cd.done) {
+    meta.push(`<span class="cd">${t(baro.state === "active" ? "baro.leaveIn" : "baro.arriveIn", { t: cd.text })}</span>`);
+  }
+  document.getElementById("baroMeta").innerHTML = meta.join("");
+
+  const body = document.getElementById("baroBody");
+  const items = baro.items || [];
+  if (!items.length) {
+    body.innerHTML = `<p class="empty">${esc(t(baro.state === "waiting" ? "baro.emptyWaiting" : "baro.empty"))}</p>`;
+    return;
+  }
+  body.innerHTML = `<table>
+    <thead><tr><th class="l">${t("th.item")}</th><th>${t("th.ducats")}</th><th>${t("th.credits")}</th><th>${t("th.count")}</th></tr></thead>
+    <tbody>${items.map(it => `<tr>
+      <td class="l">${esc(n(it))}${alt(it) ? `<span class="alias">${esc(alt(it))}</span>` : ""}</td>
+      <td>${it.ducats || t("na")}</td>
+      <td>${it.credits ? Number(it.credits).toLocaleString() : t("na")}</td>
+      <td>${it.count}</td>
+    </tr>`).join("")}</tbody></table>`;
+}
+
+function renderVarzia() {
+  const v = DATA.varzia || {};
+  const badge = document.getElementById("varziaBadge");
+  badge.className = "badge " + (v.state === "active" ? "on" : "off");
+  badge.textContent = t(v.state === "active" ? "varzia.active" : "varzia.waiting");
+  const meta = [];
+  if (v.node && n(v.node)) meta.push(`<span>${t("varzia.node")}：<b>${esc(n(v.node))}</b></span>`);
+  if (v.end) meta.push(`<span>${t("baro.leaveAt")}：<b>${esc(fmtTime(v.end))}</b></span>`);
+  document.getElementById("varziaMeta").innerHTML = meta.join("");
+
+  const body = document.getElementById("varziaBody");
+  const items = v.items || [];
+  if (!items.length) {
+    body.innerHTML = `<p class="empty">${esc(t("varzia.empty"))}</p>`;
+    return;
+  }
+  body.innerHTML = `<table>
+    <thead><tr><th class="l">${t("th.item")}</th><th>${t("th.aya")}</th><th>${t("th.regal")}</th></tr></thead>
+    <tbody>${items.map(it => `<tr>
+      <td class="l">${esc(n(it))}${alt(it) ? `<span class="alias">${esc(alt(it))}</span>` : ""}</td>
+      <td>${it.aya || t("na")}</td>
+      <td>${it.regal || t("na")}</td>
+    </tr>`).join("")}</tbody></table>`;
+}
+
+function renderDarvo() {
+  const d = DATA.darvo;
+  const box = document.getElementById("darvoBody");
+  if (!d) { box.innerHTML = `<p class="empty">${esc(t("na"))}</p>`; return; }
+  const cd = countdown(d.end);
+  box.innerHTML = `<div class="row">
+    <div class="head">
+      <div class="title">${esc(n(d.item))}${alt(d.item) ? ` <span class="sub">${esc(alt(d.item))}</span>` : ""}</div>
+      <div>${cd && !cd.done ? `<span class="badge soon">${esc(t("darvo.endIn", { t: cd.text }))}</span>` : ""}</div>
+    </div>
+    <div class="meta">
+      <span>${t("darvo.discount")}：<b style="color:var(--gold)">-${d.discount}%</b></span>
+      <span>${t("darvo.price")}：<b>${d.original}</b> → <b style="color:var(--gold)">${d.sale}</b></span>
+      <span>${t("darvo.sold")}：<b>${d.sold}/${d.total}</b></span>
+      <span>${esc(fmtTime(d.end))}</span>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 战斗 ---------------- */
+function renderSortie() {
+  const s = DATA.sortie;
+  const badge = document.getElementById("sortieBadge");
+  const meta = document.getElementById("sortieMeta");
+  const body = document.getElementById("sortieBody");
+  if (!s) {
+    badge.className = "badge off"; badge.textContent = t("na");
+    meta.innerHTML = ""; body.innerHTML = `<p class="empty">${esc(t("na"))}</p>`; return;
+  }
+  const cd = countdown(s.end);
+  badge.className = "badge " + (cd && !cd.done ? "on" : "off");
+  badge.textContent = cd && !cd.done ? t("sortie.endIn", { t: cd.text }) : t("na");
+  meta.innerHTML = `<span>${t("sortie.boss")}：<b>${esc(n(s.boss))}</b></span>`
+    + (s.end ? `<span>${t("sortie.endIn", { t: fmtTime(s.end) })}</span>` : "");
+
+  const missions = s.missions || [];
+  const rewards = s.rewards || {};
+  body.innerHTML = `
+    <div class="list" style="margin-bottom:14px">
+      ${missions.map((m, i) => `<div class="row">
+        <div class="head">
+          <div class="title">${t("sortie.stage", { n: i + 1 })} · ${esc(m.type ? n(m.type) : "")}</div>
+          <div class="sub">${esc(nodeText(m.node))}${m.node && m.node.system_zh ? ` · ${esc(LANG === "zh" ? m.node.system_zh : m.node.system_en)}` : ""}</div>
+        </div>
+        <div class="meta"><span>${esc(m.modifier ? n(m.modifier) : "")}</span></div>
+      </div>`).join("")}
+    </div>
+    ${Object.keys(rewards).length ? `<div class="cols">
+      ${Object.keys(rewards).sort().map(tier => `<div class="tier">
+        <h3>${t("sortie.rewardTier")}</h3>
+        <ul>${rewards[tier].map(r => `<li>${esc(n(r))}${r.count > 1 ? " ×" + Number(r.count).toLocaleString() : ""} <span>${r.probability}%</span></li>`).join("")}</ul>
+      </div>`).join("")}
+    </div>` : `<p class="empty">${esc(t("sortie.noRewards"))}</p>`}`;
+}
+
+function renderArchon() {
+  const a = DATA.archon || {};
+  const body = document.getElementById("archonBody");
+  const meta = document.getElementById("archonMeta");
+  const badge = document.getElementById("archonBadge");
+  if (!a || a.state === "none") {
+    badge.className = "badge off"; badge.textContent = t("na");
+    meta.innerHTML = ""; body.innerHTML = `<p class="empty">${esc(t("archon.empty"))}</p>`;
+    return;
+  }
+  const active = a.state === "active";
+  badge.className = "badge " + (active ? "on" : "soon");
+  const cd = active ? countdown(a.end) : countdown(a.start);
+  badge.textContent = active
+    ? (cd && !cd.done ? t("sortie.endIn", { t: cd.text }) : t("na"))
+    : (cd && !cd.done ? t("archon.startsIn", { t: cd.text }) : t("na"));
+  meta.innerHTML = `<span>${t("archon.boss")}：<b>${esc(n(a.boss))}</b></span>`
+    + `<span>${t("archon.reward")}：<b>${esc(n(a.shard))}</b> ×1</span>`
+    + `<span>${t("archon.tau")}</span>`
+    + (a.end ? `<span>${t("archon.to")}：<b>${esc(fmtTime(a.end))}</b></span>` : "");
+
+  body.innerHTML = `<div class="list">
+    ${(a.missions || []).map((m, i) => `<div class="row">
+      <div class="head">
+        <div class="title">${t("sortie.stage", { n: i + 1 })} · ${esc(m.type ? n(m.type) : "")}</div>
+        <div class="sub">${esc(nodeText(m.node))}${m.node && m.node.system_zh ? ` · ${esc(LANG === "zh" ? m.node.system_zh : m.node.system_en)}` : ""}</div>
+      </div>
+    </div>`).join("")}
+  </div>`;
+}
+
+function renderCalendar() {
+  const box = document.getElementById("calendarBody");
+  const c = DATA.calendar || {};
+  const days = c.days || [];
+  if (!days.length) { box.innerHTML = `<p class="empty">${esc(t("calendar.empty"))}</p>`; return; }
+  box.innerHTML = days.map(d => `<div class="row">
+      <div class="head">
+        <div class="title">${t("calendar.day", { n: d.day })}</div>
+      </div>
+      ${(d.todos || []).length ? `<div class="meta">${(d.todos || []).map(x => `<span>${esc(t("calendar.todo"))}：${esc(n(x))}</span>`).join("")}</div>` : ""}
+      ${(d.prizes || []).length ? `<div class="rewards">${(d.prizes || []).map(x => `<span class="pill cyan">${esc(t("calendar.prize"))} · ${esc(n(x))}</span>`).join("")}</div>` : ""}
+    </div>`).join("");
+}
+
+function renderDescents() {
+  const box = document.getElementById("descentBody");
+  const d = DATA.descent || {};
+  const rewards = d.rewards || {};
+  const block = (mode, label) => {
+    const rows = rewards[mode] || [];
+    if (!rows.length) return "";
+    return `<div class="tier">
+      <h3>${esc(label)}</h3>
+      ${rows.map(r => `<div class="row" style="border:0;padding:6px 0">
+        <div class="head">
+          <div class="title">${esc(t("descent.layer", { n: LANG === "zh" ? r.layers : r.layers_en }))} · ${esc(LANG === "zh" ? r.title : r.title_en)}</div>
+        </div>
+        <div class="rewards">${(r.items || []).map(x => {
+          const name = LANG === "zh" ? (x.zh || x) : (x.en || x);
+          const note = LANG === "zh" ? x.note_zh : x.note_en;
+          return note ? `<span class="pill pill-wide"><b>${esc(name)}</b><em>${esc(note)}</em></span>`
+                      : `<span class="pill">${esc(name)}</span>`;
+        }).join("")}</div>
+
+      </div>`).join("")}
+    </div>`;
+  };
+  box.innerHTML = block("normal", t("descent.normal")) + block("steel", t("descent.steel"));
+  if (!box.innerHTML.trim()) box.innerHTML = `<p class="empty">${esc(t("na"))}</p>`;
+}
+
+function renderAlerts() {
+  const box = document.getElementById("alertBody");
+  const alerts = DATA.alerts || [];
+  if (!alerts.length) { box.innerHTML = `<p class="empty">${esc(t("alert.empty"))}</p>`; return; }
+  box.innerHTML = alerts.map(a => {
+    const cd = countdown(a.end);
+    return `<div class="row">
+      <div class="head">
+        <div class="title">${esc(a.type ? n(a.type) : "")} · ${esc(nodeText(a.node))}</div>
+        <div class="sub">${cd && !cd.done ? esc(cd.text) : ""}</div>
+      </div>
+      <div class="meta">
+        <span>${esc(a.faction ? n(a.faction) : "")}</span>
+        <span>${esc(t("alert.levels", { a: a.levels[0], b: a.levels[1] }))}</span>
+        ${a.credits ? `<span>${esc(t("alert.credits", { n: Number(a.credits).toLocaleString() }))}</span>` : ""}
+      </div>
+      <div class="rewards">${(a.items || []).map(i => `<span class="pill">${esc(n(i))}${i.count > 1 ? " ×" + i.count : ""}</span>`).join("")}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderInvasions() {
+  const box = document.getElementById("invasionBody");
+  const list = DATA.invasions || [];
+  if (!list.length) { box.innerHTML = `<p class="empty">${esc(t("na"))}</p>`; return; }
+  box.innerHTML = list.map(inv => `
+    <div class="row">
+      <div class="head">
+        <div class="title">${esc(nodeText(inv.node))}</div>
+        <div class="sub">${inv.completed ? esc(t("invasion.done")) : `${inv.progress}%`}</div>
+      </div>
+      <div class="meta">
+        <span>${t("invasion.attacker")}：<b>${esc(inv.attacker ? n(inv.attacker) : "")}</b></span>
+        <span>${t("invasion.defender")}：<b>${esc(inv.defender ? n(inv.defender) : "")}</b></span>
+      </div>
+      <div class="bar"><i style="width:${Math.min(100, inv.progress)}%"></i></div>
+      <div class="rewards">
+        ${(inv.attacker_reward || []).map(r => `<span class="pill cyan">${esc(n(r))}</span>`).join("")}
+        ${(inv.defender_reward || []).map(r => `<span class="pill violet">${esc(n(r))}</span>`).join("")}
+      </div>
+    </div>`).join("");
+}
+
+function renderStorms() {
+  const box = document.getElementById("stormBody");
+  const list = DATA.voidstorms || [];
+  if (!list.length) { box.innerHTML = `<p class="empty">${esc(t("storm.empty"))}</p>`; return; }
+  box.innerHTML = list.map(s => {
+    const cd = countdown(s.end);
+    return `<div class="row">
+      <div class="head">
+        <div class="title">${esc(nodeText(s.node))}${s.node && s.node.system_zh ? ` <span class="sub">${esc(LANG === "zh" ? s.node.system_zh : s.node.system_en)}</span>` : ""}</div>
+        <div class="sub">${cd && !cd.done ? esc(t("storm.endIn", { t: cd.text })) : ""}</div>
+      </div>
+      <div class="meta"><span>${t("storm.label")}：<b>${esc(s.tier || t("na"))}</b></span></div>
+    </div>`;
+  }).join("");
+}
+
+function renderSyndicates() {
+  const box = document.getElementById("syndicateBody");
+  const list = DATA.syndicates || [];
+  if (!list.length) { box.innerHTML = `<p class="empty">${esc(t("syndicate.empty"))}</p>`; return; }
+  box.innerHTML = list.map(item => `<div class="tier">
+    <h3>${esc(n(item.name))} <span style="color:var(--muted);font-weight:400;font-size:11.5px">${esc(t("syndicate.nodes", { n: (item.nodes || []).length }))}</span></h3>
+    <div class="rewards">${(item.nodes || []).map(node => `<span class="pill">${esc(nodeText(node))}</span>`).join("")}</div>
+  </div>`).join("");
+}
+
+/* ---------------- 行情的列下标 ---------------- */
+const MK = DATA.market || null;
+const PC = { name: 1, zh: 2, cat: 3, lastMed: 5, lastIdx: 6, min: 8, max: 9,
+             med7: 10, pct7: 11, med30: 12, pct30: 13, vol7: 14, vol30: 15, series: 17,
+             rank: 18, maxRank: 19, key: 20 };
+const P = { q: "", cat: "all", rank: "all", minVol: (MK && MK.min_volume_default) || 0, sortKey: "vol30", dir: -1, limit: 60, cur: null };
+let pchart = null;
+
+const pName = row => (LANG === "zh" ? (row[PC.zh] || row[PC.name]) : (row[PC.name] || row[PC.zh]));
+const pAlt = row => {
+  const zh = row[PC.zh] || "", en = row[PC.name] || "";
+  return LANG === "zh" ? (zh && en && zh !== en ? en : "") : (en && zh && zh !== en ? zh : "");
+};
+const pfmt = v => (v == null || v === "" ? "—" : Number(v).toLocaleString(LANG === "zh" ? "zh-CN" : "en-US"));
+const pDay = idx => (!MK || idx == null || idx < 0 || idx >= MK.days.length ? "—" : MK.days[idx].slice(5));
+const pRankTag = row => {
+  if (!row || !(row[PC.maxRank] > 0)) return "";
+  return row[PC.rank] === 0 ? t("rank.zero") : t("rank.max");
+};
+
+function pFiltered() {
+  if (!MK) return [];
+  const q = P.q.trim().toLowerCase();
+  const minVol = Number(P.minVol) || 0;
+  const rows = MK.items.filter(r => {
+    if (P.cat !== "all" && r[PC.cat] !== Number(P.cat)) return false;
+    if (P.rank !== "all") {
+      const mr = r[PC.maxRank] || 0;
+      if (!(mr > 0)) return false;
+      if (P.rank === "0" && r[PC.rank] !== 0) return false;
+      if (P.rank === "max" && r[PC.rank] !== mr) return false;
+    }
+    if (minVol > 0 && (r[PC.vol30] || 0) < minVol) return false;
+    if (!q) return true;
+    return (r[PC.name] || "").toLowerCase().includes(q)
+        || (r[PC.zh] || "").toLowerCase().includes(q)
+        || (r[0] || "").toLowerCase().includes(q);
+  });
+  const val = r => {
+    switch (P.sortKey) {
+      case "name": return (pName(r) || "").toLowerCase();
+      case "cat": return r[PC.cat];
+      case "price": return r[PC.med7] ?? r[PC.lastMed];
+      case "min": return r[PC.min];
+      case "max": return r[PC.max];
+      case "vol7": return r[PC.vol7];
+      case "vol30": return r[PC.vol30];
+      case "last": return r[PC.lastIdx];
+      default: return r[PC[P.sortKey]] ?? r[PC.vol30];
+    }
+  };
+  rows.sort((a, b) => {
+    const va = val(a), vb = val(b);
+    const na = va == null, nb = vb == null;
+    if (na && nb) return 0;
+    if (na) return 1;
+    if (nb) return -1;
+    if (typeof va === "string" || typeof vb === "string") return String(va).localeCompare(String(vb)) * P.dir;
+    return (va - vb) * P.dir;
+  });
+  return rows;
+}
+
+function pPct(v) {
+  if (v == null) return `<td class="flat">—</td>`;
+  const cls = v > 0.05 ? "up" : (v < -0.05 ? "down" : "flat");
+  return `<td class="${cls}">${v > 0 ? "+" : ""}${v.toFixed(1)}%</td>`;
+}
+
+function pRenderTable() {
+  if (!MK) return;
+  const rows = pFiltered();
+  const shown = rows.slice(0, P.limit);
+  const body = document.getElementById("ptbody");
+  if (!shown.length) {
+    body.innerHTML = `<tr><td class="empty" colspan="10">${esc(t("prices.empty"))}</td></tr>`;
+  } else {
+    body.innerHTML = shown.map(r => {
+      const price = r[PC.med7] ?? r[PC.lastMed];
+      const on = P.cur && r[PC.key] === P.cur[PC.key] ? ' class="on"' : "";
+      const alias = pAlt(r);
+      const tag = pRankTag(r);
+      return `<tr data-key="${esc(r[PC.key])}"${on}>
+        <td class="l"><span class="nm">${esc(pName(r))}${tag ? `<span class="pill rank">${esc(tag)}</span>` : ""}</span>${alias ? `<span class="alias">${esc(alias)}</span>` : ""}</td>
+        <td class="l"><span class="pill">${esc(MK.cat_labels[r[PC.cat]] ? (LANG === "zh" ? MK.cat_labels[r[PC.cat]][0] : MK.cat_labels[r[PC.cat]][1]) : "")}</span></td>
+        <td><b>${pfmt(price)}</b></td>
+        ${pPct(r[PC.pct7])}
+        ${pPct(r[PC.pct30])}
+        <td>${pfmt(r[PC.min])}</td>
+        <td>${pfmt(r[PC.max])}</td>
+        <td>${pfmt(r[PC.vol7])}</td>
+        <td>${pfmt(r[PC.vol30])}</td>
+        <td>${pDay(r[PC.lastIdx])}</td>
+      </tr>`;
+    }).join("");
+  }
+  const more = document.getElementById("pmore");
+  if (rows.length > P.limit) {
+    more.classList.remove("hidden");
+    more.textContent = t("btn.more", { n: rows.length - P.limit });
+  } else {
+    more.classList.add("hidden");
+  }
+  document.getElementById("pnote").textContent = `${pfmt(rows.length)} / ${pfmt(MK.items.length)}`;
+  document.querySelectorAll(".ptable thead th").forEach(th => {
+    const active = th.getAttribute("data-pkey") === P.sortKey;
+    th.classList.toggle("active", active);
+    const old = th.querySelector(".arrow");
+    if (old) old.remove();
+    if (active) {
+      const span = document.createElement("span");
+      span.className = "arrow";
+      span.textContent = P.dir < 0 ? "▼" : "▲";
+      th.appendChild(span);
+    }
+  });
+}
+
+function pFind(key) {
+  if (!MK) return null;
+  return MK.items.find(r => r[PC.key] === key) || null;
+}
+
+function pRenderMini(row) {
+  const box = document.getElementById("pmini");
+  if (!row) { box.innerHTML = ""; return; }
+  const days = [];
+  for (let i = 0; i < row[PC.series].length; i += 3) days.push(row[PC.series][i]);
+  const cards = [
+    [t("pm.median"), pfmt(row[PC.lastMed]), t("unit.plat")],
+    [t("pm.avg30"), pfmt(row[PC.med30]), t("unit.plat")],
+    [t("pm.vol30"), pfmt(row[PC.vol30]), t("unit.trade")],
+    [t("pm.range"), `${pfmt(row[PC.min])} / ${pfmt(row[PC.max])}`, t("unit.plat")],
+    [t("pm.last"), pDay(row[PC.lastIdx]), ""],
+    [t("pm.days"), pfmt(days.length), t("unit.day")]
+  ];
+  box.innerHTML = cards.map(c => `<span>${esc(c[0])}：<b>${esc(c[1])}</b> ${esc(c[2])}</span>`).join("");
+}
+
+function pDraw(row) {
+  if (!pchart || !row) return;
+  const prices = new Array(MK.days.length).fill(null);
+  const vols = new Array(MK.days.length).fill(0);
+  const s = row[PC.series];
+  for (let i = 0; i < s.length; i += 3) {
+    prices[s[i]] = s[i + 1];
+    vols[s[i]] = s[i + 2];
+  }
+  const medianLabel = LANG === "zh" ? "中位价" : "Median";
+  const volLabel = LANG === "zh" ? "成交量" : "Volume";
+  pchart.setOption({
+    backgroundColor: "transparent",
+    grid: { left: 56, right: 62, top: 40, bottom: 44 },
+    tooltip: {
+      trigger: "axis",
+      backgroundColor: "rgba(17,24,32,.95)",
+      borderColor: "#1e2936",
+      textStyle: { color: "#e6edf6", fontSize: 12 },
+      formatter: params => {
+        if (!params.length) return "";
+        const lines = params.map(p => `${p.marker}${p.seriesName}：<b>${p.data == null ? "—" : pfmt(p.data)}</b> ${p.seriesName === medianLabel ? t("unit.plat") : t("unit.trade")}`);
+        return [params[0].axisValue].concat(lines).join("<br/>");
+      }
+    },
+    legend: { top: 2, right: 8, textStyle: { color: "#8798a8", fontSize: 12 } },
+    xAxis: {
+      type: "category",
+      data: MK.days.map(d => d.slice(5)),
+      axisLine: { lineStyle: { color: "#1e2936" } },
+      axisTick: { show: false },
+      axisLabel: { color: "#8798a8", fontSize: 11, interval: Math.max(0, Math.floor(MK.days.length / 9)) }
+    },
+    yAxis: [
+      { type: "value", name: t("unit.plat"), nameTextStyle: { color: "#8798a8", fontSize: 11 },
+        axisLabel: { color: "#8798a8", fontSize: 11 }, splitLine: { lineStyle: { color: "rgba(30,41,54,.8)" } } },
+      { type: "value", name: t("unit.trade"), nameTextStyle: { color: "#8798a8", fontSize: 11 },
+        axisLabel: { color: "#8798a8", fontSize: 11 }, splitLine: { show: false } }
+    ],
+    series: [
+      { name: volLabel, type: "bar", yAxisIndex: 1, data: vols, barMaxWidth: 12,
+        itemStyle: { color: "rgba(94,200,216,.28)" } },
+      { name: medianLabel, type: "line", data: prices, connectNulls: true,
+        symbol: "circle", symbolSize: 4, lineStyle: { color: "#d9b45b", width: 2 },
+        itemStyle: { color: "#d9b45b" }, areaStyle: { color: "rgba(217,180,91,.10)" } }
+    ]
+  }, true);
+}
+
+function pRenderItem() {
+  if (!MK) return;
+  if (!P.cur) {
+    const rows = pFiltered();
+    P.cur = rows.length ? rows[0] : MK.items[0] || null;
+  }
+  const tag = P.cur ? pRankTag(P.cur) : "";
+  document.getElementById("pname").textContent = P.cur ? pName(P.cur) + (tag ? ` · ${tag}` : "") : "—";
+  document.getElementById("pslug").textContent = P.cur ? [pAlt(P.cur), P.cur[0]].filter(Boolean).join(" · ") : "";
+  pRenderMini(P.cur);
+  if (pchart && P.cur) pDraw(P.cur);
+}
+
+function pRender() {
+  if (!MK) return;
+  pRenderTable();
+  pRenderItem();
+}
+
+function pSyncVol() {
+  const inp = document.getElementById("pmin");
+  if (inp) inp.value = Number(P.minVol) > 0 ? P.minVol : "";
+  document.querySelectorAll("#pvol button").forEach(b => {
+    b.classList.toggle("on", Number(b.dataset.v) === Number(P.minVol));
+  });
+}
+
+function pInitStatic() {
+  if (!MK) return;
+  const sel = document.getElementById("pcat");
+  sel.innerHTML = [`<option value="all">${esc(t("pcat.all"))}</option>`]
+    .concat(MK.cats.map((c, i) => `<option value="${i}">${esc(LANG === "zh" ? MK.cat_labels[i][0] : MK.cat_labels[i][1])}</option>`)).join("");
+  sel.value = P.cat;
+  const rk = document.getElementById("prank");
+  if (rk) {
+    rk.innerHTML = [["all", "prank.all"], ["0", "prank.zero"], ["max", "prank.max"]]
+      .map(([v, k]) => `<button data-v="${v}">${esc(t(k))}</button>`).join("");
+    pSyncRank();
+  }
+  document.getElementById("pvol").innerHTML = (MK.min_volume_options || []).map(v => {
+    const label = v === 0 ? t("pvol.any") : `≥ ${v}`;
+    return `<button data-v="${v}">${esc(label)}</button>`;
+  }).join("");
+  document.getElementById("pq").placeholder = t("pl.search");
+  pSyncVol();
+}
+
+function pInitChart() {
+  const el = document.getElementById("pchart");
+  if (!el || !window.echarts || !MK) return;
+  if (!pchart) {
+    pchart = echarts.getInstanceByDom(el) || echarts.init(el, null, { renderer: "canvas" });
+    if (window.ResizeObserver) new ResizeObserver(() => { if (el.clientWidth) pchart.resize(); }).observe(el);
+    window.addEventListener("resize", () => pchart && pchart.resize());
+  }
+  if (P.cur) pDraw(P.cur);
+}
+
+document.getElementById("pq").addEventListener("input", e => { P.q = e.target.value; P.limit = 60; pRender(); });
+document.getElementById("pcat").addEventListener("change", e => { P.cat = e.target.value; P.limit = 60; pRender(); });
+function pSyncRank() {
+  const rk = document.getElementById("prank");
+  if (!rk) return;
+  rk.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === P.rank));
+}
+document.getElementById("prank").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  P.rank = b.dataset.v; P.limit = 60;
+  pSyncRank();
+  pRender();
+});
+document.getElementById("pvol").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  P.minVol = Number(b.dataset.v); P.limit = 60;
+  pSyncVol();
+  pRender();
+});
+document.getElementById("pmin").addEventListener("input", e => {
+  const raw = e.target.value.trim();
+  const v = raw === "" ? 0 : Math.max(0, Math.floor(Number(raw) || 0));
+  P.minVol = v; P.limit = 60;
+  document.querySelectorAll("#pvol button").forEach(b => {
+    b.classList.toggle("on", Number(b.dataset.v) === Number(v));
+  });
+  pRender();
+});
+document.getElementById("preset").addEventListener("click", () => {
+  P.q = ""; P.cat = "all"; P.rank = "all"; P.minVol = (MK && MK.min_volume_default) || 0;
+  P.sortKey = "vol30"; P.dir = -1; P.limit = 60;
+  document.getElementById("pq").value = "";
+  pInitStatic();
+  pRender();
+});document.getElementById("ptbody").addEventListener("click", e => {
+  const tr = e.target.closest("tr[data-key]"); if (!tr) return;
+  const row = pFind(tr.dataset.key);
+  if (row) { P.cur = row; pRenderTable(); pRenderItem(); }
+});
+document.getElementById("pmore").addEventListener("click", () => { P.limit += 60; pRenderTable(); });
+document.querySelectorAll(".ptable thead th").forEach(th => {
+  th.addEventListener("click", () => {
+    const key = th.getAttribute("data-pkey"); if (!key) return;
+    if (P.sortKey === key) P.dir *= -1;
+    else { P.sortKey = key; P.dir = (key === "name" || key === "cat") ? 1 : -1; }
+    P.limit = 60;
+    pRender();
+  });
+});
+
+/* ---------------- 渲染 ---------------- */
+function renderAll() {
+  applyStatic();
+  renderBaro();
+  renderVarzia();
+  renderDarvo();
+  renderSortie();
+  renderArchon();
+  renderCalendar();
+  renderDescents();
+  renderAlerts();
+  renderInvasions();
+  renderStorms();
+  renderSyndicates();
+  const priceTab = document.querySelector('#tabs button[data-tab="prices"]');
+  if (priceTab) priceTab.style.display = MK ? "" : "none";
+  if (MK) { pInitStatic(); pRender(); if (pchart) pDraw(P.cur); }
+}
+
+/* 每秒只刷新倒计时文字 */
+let tickTimer = null;
+function tick() {
+  renderBaro(); renderVarzia(); renderDarvo(); renderSortie(); renderStorms();
+}
+function startTick() {
+  if (tickTimer) clearInterval(tickTimer);
+  tickTimer = setInterval(tick, 1000);
+}
+
+document.getElementById("langSwitch").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  LANG = b.dataset.lang;
+  try { localStorage.setItem("wfboard.lang", LANG); } catch (err) {}
+  [...b.parentElement.children].forEach(c => c.classList.toggle("on", c === b));
+  renderAll();
+});
+
+document.getElementById("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  showTab(b.dataset.tab);
+});
+
+function showTab(name) {
+  const powered = ["market", "fight", "weekly"].concat(MK ? ["prices"] : []);
+  if (powered.indexOf(name) < 0) name = "market";
+  [...document.getElementById("tabs").children].forEach(c => c.classList.toggle("on", c.dataset.tab === name));
+  powered.forEach(key => {
+    const el = document.getElementById("view-" + key);
+    if (el) el.classList.toggle("hidden", key !== name);
+  });
+  if (name === "prices" && MK) { pInitChart(); pDraw(P.cur); }
+}
+
+/* 支持 file:///...#fight 这类直达某个页签 */
+window.addEventListener("hashchange", () => showTab(location.hash.replace("#", "")));
+if (location.hash) showTab(location.hash.replace("#", ""));
+
+const authorLink = document.getElementById("authorLink");
+if (authorLink && META.project_url) authorLink.href = META.project_url;
+document.getElementById("langSwitch").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.lang === LANG));
+
+renderAll();
+startTick();
+</script>
+</body>
+</html>
