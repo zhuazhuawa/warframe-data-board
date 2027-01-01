@@ -447,10 +447,13 @@ const I18N = {
     "tab.prices": "物品行情",
     "tab.pricesSub": "全部可交易物品",
     "prices.list": "行情榜",
-    "prices.listHint": "点击表头排序，再次点击反向；点击表格行查看对应走势。价格单位为白金；MOD 与赋能按零级、满级分别统计，可用等级筛选只看零级或只看满级；成交量下限可自定义。「—」表示缺少可比的历史窗口。",
+    "prices.listHint": "点击表头依次切换降序、升序与默认排序（按成交量）；无数据的行始终排在最后。点击表格行查看对应走势。价格单位为白金；MOD 与赋能按零级、满级分别统计，可用等级筛选只看零级或只看满级；成交量下限可自定义。「—」表示缺少可比的历史窗口。",
     "prices.item": "单品走势",
     "prices.itemHint": "点击任一行切换物品：曲线为每日中位价，柱状为当日成交量。",
     "pth.name": "物品",
+    "pnote.default": "默认排序（成交量）",
+    "pnote.asc": "升序",
+    "pnote.desc": "降序",
     "pth.cat": "分类",
     "pth.price": "中位价",
     "pth.pct7": "7 日",
@@ -586,10 +589,13 @@ const I18N = {
     "tab.prices": "Prices",
     "tab.pricesSub": "All tradable items",
     "prices.list": "Price board",
-    "prices.listHint": "Click a header to sort and again to reverse; click a row to load its chart. Prices are in platinum; mods and arcanes are tracked at rank 0 and max rank separately and can be filtered by rank; the volume floor is adjustable. A dash means no comparable historical window.",
+    "prices.listHint": "Clicking a header cycles descending, ascending and the default order (by volume); rows without data always stay at the end. Click a row to load its chart. Prices are in platinum; mods and arcanes are tracked at rank 0 and max rank separately and can be filtered by rank; the volume floor is adjustable. A dash means no comparable historical window.",
     "prices.item": "Item trend",
     "prices.itemHint": "Click any row to switch item: the line is the daily median price, the bars are daily volume.",
     "pth.name": "Item",
+    "pnote.default": "default order (volume)",
+    "pnote.asc": "ascending",
+    "pnote.desc": "descending",
     "pth.cat": "Category",
     "pth.price": "Median",
     "pth.pct7": "7d",
@@ -965,7 +971,7 @@ const MK = DATA.market || null;
 const PC = { name: 1, zh: 2, cat: 3, lastMed: 5, lastIdx: 6, min: 8, max: 9,
              med7: 10, pct7: 11, med30: 12, pct30: 13, vol7: 14, vol30: 15, series: 17,
              rank: 18, maxRank: 19, key: 20 };
-const P = { q: "", cat: "all", rank: "all", minVol: (MK && MK.min_volume_default) || 0, sortKey: "vol30", dir: -1, limit: 60, cur: null };
+const P = { q: "", cat: "all", rank: "all", minVol: (MK && MK.min_volume_default) || 0, sortKey: "", dir: -1, limit: 60, cur: null };
 let pchart = null;
 
 const pName = row => (LANG === "zh" ? (row[PC.zh] || row[PC.name]) : (row[PC.name] || row[PC.zh]));
@@ -998,27 +1004,32 @@ function pFiltered() {
         || (r[PC.zh] || "").toLowerCase().includes(q)
         || (r[0] || "").toLowerCase().includes(q);
   });
+  const missing = v => v == null || v === "" || (typeof v === "number" && !Number.isFinite(v));
+  const tie = (a, b) => (Number(b[PC.vol30]) || 0) - (Number(a[PC.vol30]) || 0);
+  if (!P.sortKey) { rows.sort(tie); return rows; }
   const val = r => {
     switch (P.sortKey) {
       case "name": return (pName(r) || "").toLowerCase();
       case "cat": return r[PC.cat];
-      case "price": return r[PC.med7] ?? r[PC.lastMed];
+      case "price": return r[PC.med7] ?? r[PC.med30] ?? r[PC.lastMed];
       case "min": return r[PC.min];
       case "max": return r[PC.max];
       case "vol7": return r[PC.vol7];
       case "vol30": return r[PC.vol30];
       case "last": return r[PC.lastIdx];
-      default: return r[PC[P.sortKey]] ?? r[PC.vol30];
+      default: return r[PC[P.sortKey]];
     }
   };
+  /* 值相同时按 30 日成交量降序，保证顺序稳定、不出现「看起来是混着排」 */
   rows.sort((a, b) => {
     const va = val(a), vb = val(b);
-    const na = va == null, nb = vb == null;
-    if (na && nb) return 0;
-    if (na) return 1;
-    if (nb) return -1;
-    if (typeof va === "string" || typeof vb === "string") return String(va).localeCompare(String(vb)) * P.dir;
-    return (va - vb) * P.dir;
+    const ma = missing(va), mb = missing(vb);
+    /* 无数据（无成交、无涨跌幅）的一律排在最后，与升序降序无关 */
+    if (ma || mb) return ma && mb ? tie(a, b) : (ma ? 1 : -1);
+    const c = (typeof va === "string" || typeof vb === "string")
+      ? String(va).localeCompare(String(vb))
+      : va - vb;
+    return c !== 0 ? c * P.dir : tie(a, b);
   });
   return rows;
 }
@@ -1063,7 +1074,12 @@ function pRenderTable() {
   } else {
     more.classList.add("hidden");
   }
-  document.getElementById("pnote").textContent = `${pfmt(rows.length)} / ${pfmt(MK.items.length)}`;
+  const th = P.sortKey ? document.querySelector(`.ptable thead th[data-pkey="${P.sortKey}"]`) : null;
+  const colName = th ? th.textContent.replace(/[▼▲]/g, "").trim() : "";
+  document.getElementById("pnote").textContent = `${pfmt(rows.length)} / ${pfmt(MK.items.length)}`
+    + (P.sortKey
+        ? ` · ${colName} ${P.dir > 0 ? t("pnote.asc") : t("pnote.desc")} ${P.dir > 0 ? "▲" : "▼"}`
+        : ` · ${t("pnote.default")}`);
   document.querySelectorAll(".ptable thead th").forEach(th => {
     const active = th.getAttribute("data-pkey") === P.sortKey;
     th.classList.toggle("active", active);
@@ -1236,7 +1252,7 @@ document.getElementById("pmin").addEventListener("input", e => {
 });
 document.getElementById("preset").addEventListener("click", () => {
   P.q = ""; P.cat = "all"; P.rank = "all"; P.minVol = (MK && MK.min_volume_default) || 0;
-  P.sortKey = "vol30"; P.dir = -1; P.limit = 60;
+  P.sortKey = ""; P.dir = -1; P.limit = 60;
   document.getElementById("pq").value = "";
   pInitStatic();
   pRender();
@@ -1249,8 +1265,9 @@ document.getElementById("pmore").addEventListener("click", () => { P.limit += 60
 document.querySelectorAll(".ptable thead th").forEach(th => {
   th.addEventListener("click", () => {
     const key = th.getAttribute("data-pkey"); if (!key) return;
-    if (P.sortKey === key) P.dir *= -1;
-    else { P.sortKey = key; P.dir = (key === "name" || key === "cat") ? 1 : -1; }
+    if (P.sortKey !== key) { P.sortKey = key; P.dir = 1; }        /* 第一次：升序 */
+    else if (P.dir === 1) { P.dir = -1; }                          /* 第二次：降序 */
+    else { P.sortKey = ""; P.dir = -1; }                           /* 第三次：默认排序 */
     P.limit = 60;
     pRender();
   });
