@@ -23,6 +23,7 @@ def cmd_fetch(args) -> None:
 
     print("③ 生成名称索引 …")
     names = F.build_names(exports, force=args.force)
+    names = F.augment_names_with_community(names, force=args.force)
     print(f"   完整唯一名 {len(names['exact'])} 条 / 尾名 {len(names['tail'])} 条 / 节点 {len(names['nodes'])} 条")
 
 
@@ -38,7 +39,7 @@ def _load_rewards(exports: dict) -> list[dict]:
 
 def cmd_build(args) -> None:
     world = F.download_worldstate()
-    names = F.load_names()
+    names = F.augment_names_with_community(F.load_names())
     exports = F.download_exports() if not args.offline else {}
     rewards = _load_rewards(exports)
     snapshot = B.build_snapshot(world, names, rewards)

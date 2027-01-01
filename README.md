@@ -45,6 +45,7 @@ python -m wfboard fetch|build|site|market|export   # 分步执行
 | --- | --- |
 | 官方动态（商人、突击、警报、入侵、虚空风暴、集团、1999 日历、沉沦之地） | `https://api.warframe.com/cdn/worldState.php` |
 | 物品名、节点名、奖励池、奖励掉率 | 官方 Public Export 导出表（中文与英文各一份） |
+| 航道战节点名 | 官方 Public Export 未收录航道战节点，节点名与所属比邻星域取自社区维护的节点对照表（`WFCD/warframe-worldstate-data` 的 `solNodes` 中英文版本） |
 | 成交行情 | warframe.market 公开统计接口，中文物品名取自其公开目录 |
 
 行情抓取遵守以下限制：请求限速（默认 6 次/秒，并发 12）、携带可识别 User-Agent、本地缓存 20 小时、成交记录保留 90 天。上述参数可在 `wfboard/config.py` 中调整。
@@ -55,6 +56,8 @@ python -m wfboard fetch|build|site|market|export   # 分步执行
 - **1999 日历**：按游戏内日历天数排列，逐日列出具数量要求的待办与奖励；奖励统一给出中文名、份数与颜色等具体信息。
 - **沉沦之地**：每周 21 重炼狱，每两重结算一次奖励，第 21 重另计稀有奖励。第 6 / 13 / 20 重的赋能奖励按周固定，看板直接给出当周赋能名称、份数及最高等级效果；其余楼层按奖励范围列出。
 - **突击奖励池**：官方奖励名逐条译为中文，掉率沿用官方公布的百分比。
+- **虚空风暴**：逐条列出当前航道战裂隙，节点名后标注所属比邻星域，并标明裂隙等级与剩余时间。
+- **集团任务**：只列本周确有任务节点的集团，名称采用游戏内中文译名（均衡仲裁者、中枢苏达、钢铁防线、佩兰数列、血色面纱、新世间等）。
 - **MOD 与赋能**：按零级与最高等级分别统计，行情页可筛「全部等级 / 只看零级 / 只看满级」。
 - **中位价**：按成交量加权的近期成交中位价，比挂单价更接近真实成交；成交笔数偏少的物品波动较大，不宜作为定价依据。
 
@@ -138,6 +141,7 @@ python -m wfboard fetch|build|site|market|export   # run individual steps
 | --- | --- |
 | Live official data (vendors, sortie, alerts, invasions, void storms, syndicates, 1999 Calendar, Descendia) | `https://api.warframe.com/cdn/worldState.php` |
 | Item names, node names, reward pools and drop chances | Official Public Export tables (Chinese and English) |
+| Railjack node names | The official Public Export omits railjack nodes, so node names and their Proxima regions come from the community-maintained `solNodes` tables in `WFCD/warframe-worldstate-data`, in both Chinese and English |
 | Trade statistics | warframe.market public statistics API; Chinese item names come from its public catalogue |
 
 Market fetching is rate limited (6 requests per second, 12 workers by default), identifies itself with a descriptive User-Agent, caches responses for 20 hours and keeps 90 days of trade history. These values live in `wfboard/config.py`.
@@ -146,6 +150,8 @@ Market fetching is rate limited (6 requests per second, 12 workers by default), 
 
 - **Archon Hunt**: one rotation per week across three missions; clearing it always grants one Archon Shard, with a 20% chance of a Tauforged version. The shard colour is tied to the boss: Amar crimson, Nira amber, Boreal azure.
 - **1999 Calendar**: ordered by in-game calendar day, listing each day's objectives with their required counts and the corresponding rewards, all with Chinese names, quantities and colours where applicable.
+- **Void Storms**: every active railjack fissure is listed with its node, the Proxima region it belongs to, its fissure tier and the remaining time.
+- **Syndicate missions**: only syndicates that have mission nodes this week are shown, using the in-game Chinese names for the six main syndicates.
 - **Descendia**: 21 layers per week, rewards settled every second layer, with an additional rare reward on layer 21. Layers 6, 13 and 20 grant arcanes that are fixed for the week; the board shows the exact arcane, its quantity and its max-rank effect. Remaining layers list the reward range.
 - **Sortie reward pool**: official reward names are translated into Chinese; drop chances are the official percentages.
 - **Mods and arcanes**: tracked separately at rank 0 and max rank; the prices tab filters by all ranks, unranked only or maxed only.

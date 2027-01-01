@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import lzma
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -117,6 +118,63 @@ def download_exports(force: bool = False) -> dict[str, dict[str, Path]]:
             have[module] = dest
         result[lang] = have
     return result
+
+
+def _community_nodes(lang: str, force: bool = False) -> dict:
+    """社区节点对照表（中/英文各一份），用于补齐官方导出未收录的航道战节点。"""
+    url = C.COMMUNITY_NODES_URLS.get(lang)
+    if not url:
+        return {}
+    C.CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    dest = C.CACHE_DIR / f"community_solNodes_{lang}.json"
+    stale = (
+        force
+        or not dest.exists()
+        or time.time() - dest.stat().st_mtime > C.COMMUNITY_CACHE_HOURS * 3600
+    )
+    if stale:
+        try:
+            dest.write_bytes(_get(url))
+        except (urllib.error.URLError, OSError):
+            if not dest.exists():
+                return {}
+    try:
+        data = json.loads(dest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def augment_names_with_community(names: dict, force: bool = False) -> dict:
+    """把社区节点表并入名称索引：官方导出已有的节点不覆盖，缺失的补齐中英文名。
+
+    社区表的名称带所属比邻星域后缀（如「奥加尔星团 （地球比邻星域）」），
+    这里拆成节点名 + 星系名，交给页面按语言分别展示。
+    """
+    nodes = names.setdefault("nodes", {})
+    changed = False
+    for lang in ("zh", "en"):
+        for node_id, row in _community_nodes(lang, force=force).items():
+            if not isinstance(row, dict):
+                continue
+            value = str(row.get("value") or "").strip()
+            if not value:
+                continue
+            entry = nodes.setdefault(node_id, {})
+            if entry.get(lang):
+                continue
+            match = re.match(r"^(?P<name>.+?)\s*[（(](?P<region>[^（()）]+)[）)]\s*$", value)
+            if match:
+                entry[lang] = match.group("name").strip()
+                entry.setdefault(f"system_{lang}", match.group("region").strip())
+            else:
+                entry[lang] = value
+            changed = True
+    if changed:
+        C.NAMES_FILE.write_text(
+            json.dumps(names, ensure_ascii=False), encoding="utf-8"
+        )
+    return names
 
 
 def _records(path: Path) -> list[dict]:

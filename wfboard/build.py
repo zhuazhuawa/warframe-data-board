@@ -9,27 +9,51 @@ from datetime import datetime, timezone
 from . import config as C
 
 SYNDICATES = {
-    "ArbitersSyndicate": ("仲裁者", "Arbiters of Hexis"),
+    "ArbitersSyndicate": ("均衡仲裁者", "Arbiters of Hexis"),
     "CephalonSudaSyndicate": ("中枢苏达", "Cephalon Suda"),
     "SteelMeridianSyndicate": ("钢铁防线", "Steel Meridian"),
-    "PerrinSyndicate": ("佩兰序列", "Perrin Sequence"),
-    "RedVeilSyndicate": ("红色帷幕", "Red Veil"),
-    "NewLokaSyndicate": ("新罗卡", "New Loka"),
-    "NightwaveSyndicate": ("夜潮", "Nightwave"),
-    "ConclaveSyndicate": ("对峙", "Conclave"),
-    "QuillsSyndicate": ("奎尔斯", "The Quills"),
+    "PerrinSyndicate": ("佩兰数列", "Perrin Sequence"),
+    "RedVeilSyndicate": ("血色面纱", "Red Veil"),
+    "NewLokaSyndicate": ("新世间", "New Loka"),
+    "NightwaveSyndicate": ("夜波", "Nightwave"),
+    "ConclaveSyndicate": ("武形秘仪", "Conclave"),
+    "QuillsSyndicate": ("夜羽", "The Quills"),
     "VoxSyndicate": ("索拉里斯之声", "Vox Solaris"),
-    "EntratiSyndicate": ("恩特拉蒂", "Entrati"),
-    "NecraloidSyndicate": ("死灵之械", "Necraloid"),
-    "OstronSyndicate": ("奥斯顿", "Ostron"),
+    "EntratiSyndicate": ("英择谛家族", "Entrati"),
+    "NecraloidSyndicate": ("殁世械灵", "Necraloid"),
+    "OstronSyndicate": ("Ostron", "Ostron"),
+    "CetusSyndicate": ("Ostron", "Ostron"),
     "SolarisSyndicate": ("索拉里斯联盟", "Solaris United"),
-    "VentkidsSyndicate": ("通风小子", "Ventkids"),
-    "RadioLegionSyndicate": ("夜潮电台", "Nightwave Radio"),
-    "CaviaSyndicate": ("卡维亚", "Cavia"),
+    "VentkidsSyndicate": ("通风小子", "Vent Kids"),
+    "VentKidsSyndicate": ("通风小子", "Vent Kids"),
+    "RadioLegionSyndicate": ("夜波电台", "Nightwave Radio"),
+    "CaviaSyndicate": ("科维兽", "Cavia"),
+    "EntratiLabSyndicate": ("科维兽", "Cavia"),
     "HexSyndicate": ("六人组", "The Hex"),
-    "KahlSyndicate": ("卡尔", "Kahl's Garrison"),
-    "ZarimanSyndicate": ("扎里曼", "Holdfasts"),
+    "KahlSyndicate": ("卡尔驻军", "Kahl's Garrison"),
+    "ZarimanSyndicate": ("坚守者", "The Holdfasts"),
+    "EventSyndicate": ("行动补给", "Operations"),
+    "RadioLegionIntermissionSyndicate": ("间歇", "Intermission"),
+    "RadioLegionIntermission2Syndicate": ("间歇 II", "Intermission II"),
+    "RadioLegionIntermission3Syndicate": ("间歇 III", "Intermission III"),
+    "RadioLegionIntermission4Syndicate": ("间歇 IV", "Intermission IV"),
+    "RadioLegionIntermission5Syndicate": ("间歇 V", "Intermission V"),
+    "RadioLegionIntermission6Syndicate": ("间歇 VI", "Intermission VI"),
 }
+
+
+def syndicate_name(tag: str) -> tuple[str, str]:
+    """集团标签转中英文名：先精确查表，再按去后缀的方式匹配，最后退化为英文词组。"""
+    if tag in SYNDICATES:
+        return SYNDICATES[tag]
+    base = tag[:-len("Syndicate")] if tag.endswith("Syndicate") else tag
+    for key, value in SYNDICATES.items():
+        bare = key[:-len("Syndicate")] if key.endswith("Syndicate") else key
+        if bare.lower() == base.lower():
+            return value
+    words = re.findall(r"[A-Z]+(?![a-z])|[A-Z][a-z]*|\d+", base)
+    label = " ".join(words) or base or "Syndicate"
+    return (label, label)
 
 
 # --------------------------------------------------------------------------- #
@@ -501,14 +525,18 @@ def build_syndicates(names: dict, world: dict) -> list[dict]:
     out = []
     for mission in world.get("SyndicateMissions") or []:
         tag = str(mission.get("Tag") or "")
-        zh, en = SYNDICATES.get(tag, (tag, tag))
+        zh, en = syndicate_name(tag)
         nodes = [node_name(names, str(n)) for n in mission.get("Nodes") or []]
+        if not nodes:
+            # 本周没有任务的集团不占版面
+            continue
         out.append({
             "tag": tag,
             "name": {"zh": zh, "en": en},
             "nodes": nodes,
             "end": iso(ts(mission.get("Expiry"))),
         })
+    out.sort(key=lambda item: (-len(item["nodes"]), item["name"]["en"]))
     return out
 
 

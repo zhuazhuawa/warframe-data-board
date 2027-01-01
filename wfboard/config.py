@@ -36,6 +36,16 @@ EXPORT_CACHE_HOURS = 20
 TIMEOUT = 60
 RETRIES = 3
 
+# ---------------- 社区节点对照表 ----------------
+# 官方 Public Export 的 ExportRegions 未收录航道战节点（CrewBattleNode*），
+# 用社区维护的中英文节点表补齐名称与所属比邻星域。
+COMMUNITY_DATA_BASE = "https://raw.githubusercontent.com/WFCD/warframe-worldstate-data/master/data"
+COMMUNITY_NODES_URLS = {
+    "zh": f"{COMMUNITY_DATA_BASE}/zh/solNodes.json",
+    "en": f"{COMMUNITY_DATA_BASE}/solNodes.json",
+}
+COMMUNITY_CACHE_HOURS = 20
+
 # ---------------- 社区行情（可选模块） ----------------
 # 物品价格官方没有，只能用社区站 warframe.market 的公开成交统计。
 # 守它的公开规则：每秒 ≤3 个请求（这里用 2）、带可识别 UA、本地缓存 20 小时。

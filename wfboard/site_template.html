@@ -897,7 +897,7 @@ function renderStorms() {
     const cd = countdown(s.end);
     return `<div class="row">
       <div class="head">
-        <div class="title">${esc(nodeText(s.node))}${s.node && s.node.system_zh ? ` <span class="sub">${esc(LANG === "zh" ? s.node.system_zh : s.node.system_en)}</span>` : ""}</div>
+        <div class="title">${esc(nodeText(s.node))}${s.node && s.node.system_zh ? ` · <span class="sub">${esc(LANG === "zh" ? s.node.system_zh : s.node.system_en)}</span>` : ""}</div>
         <div class="sub">${cd && !cd.done ? esc(t("storm.endIn", { t: cd.text })) : ""}</div>
       </div>
       <div class="meta"><span>${t("storm.label")}：<b>${esc(s.tier || t("na"))}</b></span></div>
