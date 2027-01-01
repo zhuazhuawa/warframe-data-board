@@ -25,7 +25,11 @@ SITE_TEMPLATE = PKG_DIR / "site_template.html"
 
 # ---------------- 官方接口 ----------------
 WORLDSTATE_URL = "https://api.warframe.com/cdn/worldState.php"
-INDEX_URL = "https://origin.warframe.com/PublicExport/index_{lang}.txt.lzma"
+# 导出表索引有两个同源域名，任一可用即可（单个域名偶发 403 时自动换另一个）
+INDEX_URLS = (
+    "https://origin.warframe.com/PublicExport/index_{lang}.txt.lzma",
+    "https://content.warframe.com/PublicExport/index_{lang}.txt.lzma",
+)
 MANIFEST_BASE = "https://content.warframe.com/PublicExport/Manifest/"
 UA = "WarframeClient/1.0"          # 官方导出必须用它，浏览器 UA 会被 403
 

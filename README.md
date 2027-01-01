@@ -39,6 +39,14 @@ python -m wfboard all --skip-market   # 只更新官方数据，跳过社区行�
 python -m wfboard fetch|build|site|market|export   # 分步执行
 ```
 
+抓取过程中，控制台按环节显示文本进度条，包含完成比例、已处理数量、当前文件或物品与预计剩余时间：
+
+```
+导出表  [===========>            ]  50%  15/30  ExportWeapons_zh.json  剩余约 15 秒
+```
+
+进度条在交互式终端里原地刷新；输出被重定向到文件时改为按里程碑打印整行，便于留档。
+
 ### 四、数据来源
 
 | 类别 | 来源 |
@@ -74,6 +82,7 @@ update.ps1           一键更新实际调用的脚本
 wfboard/             抓取、整理与生成看板的程序
   config.py          接口地址、限速、词表与周常文案
   fetch.py           官方数据与导出表抓取、名称索引
+  progress.py        控制台进度条
   market.py          社区行情抓取与数据集构建
   build.py           快照构建（页面渲染前的数据整理）
   site.py            看板渲染
@@ -138,6 +147,14 @@ python -m wfboard all --skip-market  # update official data only
 python -m wfboard fetch|build|site|market|export   # run individual steps
 ```
 
+Every fetching step prints a text progress bar with the completion ratio, processed count, current file or item and the estimated time left:
+
+```
+导出表  [===========>            ]  50%  15/30  ExportWeapons_zh.json  剩余约 15 秒
+```
+
+The bar refreshes in place on an interactive terminal; when output is redirected to a file it degrades to one line per milestone so logs stay readable.
+
 ### Data sources
 
 | Category | Source |
@@ -173,6 +190,7 @@ update.ps1           Script invoked by the updater
 wfboard/             Fetching, processing and rendering code
   config.py          Endpoints, rate limits, vocabulary and weekly copy
   fetch.py           Official data and export tables, name index
+  progress.py        Console progress bar
   market.py          Market fetching and dataset construction
   build.py           Snapshot assembly
   site.py            Board rendering

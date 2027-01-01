@@ -12,6 +12,7 @@ import urllib.request
 from pathlib import Path
 
 from . import config as C
+from .progress import Bar
 
 # 只用这些导出表来建名称索引（都是官方 Public Export 里的东西）
 NAME_MODULE_BASES = (
@@ -33,6 +34,10 @@ NAME_MODULE_BASES = (
 )
 
 
+class FetchError(RuntimeError):
+    """下载失败（重试后仍不可用）。"""
+
+
 def _get(url: str, timeout: int = C.TIMEOUT) -> bytes:
     last: Exception | None = None
     for attempt in range(1, C.RETRIES + 1):
@@ -40,10 +45,28 @@ def _get(url: str, timeout: int = C.TIMEOUT) -> bytes:
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return resp.read()
+        except urllib.error.HTTPError as exc:
+            last = exc
+            if exc.code in (403, 408, 429, 500, 502, 503, 504) and attempt < C.RETRIES:
+                time.sleep(min(2.0 * attempt, 8.0))
+                continue
+            break
         except Exception as exc:  # noqa: BLE001
             last = exc
-            time.sleep(1.4 * attempt)
-    raise RuntimeError(f"{url} 下载失败：{last}")
+            if attempt < C.RETRIES:
+                time.sleep(1.4 * attempt)
+    raise FetchError(f"{url} 下载失败：{last}")
+
+
+def _get_first(urls: tuple[str, ...] | list[str], timeout: int = C.TIMEOUT) -> bytes:
+    """按顺序试多个镜像地址，全部失败才算失败。"""
+    last: Exception | None = None
+    for url in urls:
+        try:
+            return _get(url, timeout=timeout)
+        except FetchError as exc:
+            last = exc
+    raise FetchError(str(last))
 
 
 # --------------------------------------------------------------------------- #
@@ -59,9 +82,16 @@ def download_worldstate(force: bool = False) -> dict:
     )
     if fresh and not force:
         return json.loads(dest.read_text(encoding="utf-8"))
-    raw = _get(C.WORLDSTATE_URL)
+    try:
+        raw = _get(C.WORLDSTATE_URL)
+    except FetchError:
+        if dest.exists():      # 接口暂时不可用时退回上次的数据，不让整轮更新中断
+            return json.loads(dest.read_text(encoding="utf-8"))
+        raise
     C.DATA_DIR.mkdir(parents=True, exist_ok=True)
-    dest.write_bytes(raw)
+    tmp = dest.with_suffix(".json.part")
+    tmp.write_bytes(raw)
+    tmp.replace(dest)
     stamp.write_text(str(int(time.time())), encoding="utf-8")
     return json.loads(raw.decode("utf-8", "replace"))
 
@@ -69,26 +99,39 @@ def download_worldstate(force: bool = False) -> dict:
 # --------------------------------------------------------------------------- #
 # 官方导出表（物品名 / 节点名 / 奖励池）
 # --------------------------------------------------------------------------- #
-def _index(lang: str) -> dict[str, str]:
-    """{文件名: 完整条目}，条目形如 ExportResources_zh.json!00_Ip3PK..."""
-    raw = _get(C.INDEX_URL.format(lang=lang))
-    text = None
+def _decode_index(raw: bytes) -> str:
     try:
-        text = lzma.decompress(raw).decode("utf-8")
+        return lzma.decompress(raw).decode("utf-8")
     except lzma.LZMAError:
         # 官方偶尔回一个残缺文件：跳过 13 字节头按裸 LZMA1 解
-        for _ in range(2):
-            raw = _get(C.INDEX_URL.format(lang=lang))
-            try:
-                text = lzma.decompress(raw).decode("utf-8")
-                break
-            except lzma.LZMAError:
-                continue
-        if text is None:
-            text = lzma.LZMADecompressor(
-                format=lzma.FORMAT_RAW,
-                filters=[{"id": lzma.FILTER_LZMA1, "dict_size": 1 << 20}],
-            ).decompress(raw[13:]).decode("utf-8")
+        return lzma.LZMADecompressor(
+            format=lzma.FORMAT_RAW,
+            filters=[{"id": lzma.FILTER_LZMA1, "dict_size": 1 << 20}],
+        ).decompress(raw[13:]).decode("utf-8")
+
+
+def _index(lang: str) -> dict[str, str]:
+    """{文件名: 完整条目}，条目形如 ExportResources_zh.json!00_Ip3PK..."""
+    C.CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    mirror = C.CACHE_DIR / f"index_{lang}.txt"
+    text: str | None = None
+    raw: bytes | None = None
+    for attempt in range(1, C.RETRIES + 1):
+        try:
+            raw = _get_first([url.format(lang=lang) for url in C.INDEX_URLS])
+            text = _decode_index(raw)
+            break
+        except (FetchError, lzma.LZMAError, UnicodeDecodeError):
+            if attempt < C.RETRIES:
+                time.sleep(1.5 * attempt)
+    if text is None:
+        # 索引下不到时用上次解出来的文本兜底，让缓存里的导出表仍可复用
+        if mirror.exists():
+            text = mirror.read_text(encoding="utf-8")
+        else:
+            raise FetchError(f"导出表索引（{lang}）下载失败，且本地没有可用副本")
+    else:
+        mirror.write_text(text, encoding="utf-8")
     out: dict[str, str] = {}
     for line in text.splitlines():
         line = line.strip()
@@ -97,13 +140,17 @@ def _index(lang: str) -> dict[str, str]:
     return out
 
 
-def download_exports(force: bool = False) -> dict[str, dict[str, Path]]:
+def download_exports(
+    force: bool = False,
+    bar: Bar | None = None,
+    warn=None,
+) -> dict[str, dict[str, Path]]:
     """确保中/英文导出表都在本地，返回 {lang: {模块名: 路径}}。"""
     C.CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    result: dict[str, dict[str, Path]] = {}
+    pending: list[tuple[str, str, Path, str]] = []
+    indexes: dict[str, dict[str, str]] = {}
     for lang in ("zh", "en"):
-        index = _index(lang)
-        have: dict[str, Path] = {}
+        index = indexes[lang] = _index(lang)
         for module, entry in index.items():
             if module.split("_")[0] not in NAME_MODULE_BASES:
                 continue
@@ -114,8 +161,42 @@ def download_exports(force: bool = False) -> dict[str, dict[str, Path]]:
                 or time.time() - dest.stat().st_mtime > C.EXPORT_CACHE_HOURS * 3600
             )
             if stale:
-                dest.write_bytes(_get(C.MANIFEST_BASE + entry))
-            have[module] = dest
+                pending.append((lang, module, dest, entry))
+
+    if bar is not None:
+        bar.total = len(pending)
+        bar.update(0)
+    failed: list[str] = []
+    for done, (lang, module, dest, entry) in enumerate(pending, start=1):
+        try:
+            data = _get(C.MANIFEST_BASE + entry)
+        except FetchError:
+            if dest.exists():       # 拿不到新版就先用旧文件，不让整轮更新中断
+                failed.append(module)
+            else:
+                raise FetchError(f"导出表 {module} 下载失败，本地也没有可用副本")
+        else:
+            tmp = dest.with_suffix(dest.suffix + ".part")
+            tmp.write_bytes(data)
+            tmp.replace(dest)
+        if bar is not None:
+            bar.update(done, module)
+    if bar is not None:
+        bar.close(f"跳过 {len(failed)} 张" if failed else "")
+    if failed and warn is not None:
+        warn(f"{len(failed)} 张导出表未更新（沿用本地旧文件）：{'、'.join(failed[:6])}"
+             + ("…" if len(failed) > 6 else ""))
+
+    result: dict[str, dict[str, Path]] = {}
+    for lang in ("zh", "en"):
+        have: dict[str, Path] = {}
+        for module in indexes[lang]:
+            base = module.split("_")[0]
+            if base not in NAME_MODULE_BASES:
+                continue
+            dest = C.CACHE_DIR / f"{lang}_{module}"
+            if dest.exists():
+                have[module] = dest
         result[lang] = have
     return result
 
@@ -135,7 +216,7 @@ def _community_nodes(lang: str, force: bool = False) -> dict:
     if stale:
         try:
             dest.write_bytes(_get(url))
-        except (urllib.error.URLError, OSError):
+        except (FetchError, OSError):
             if not dest.exists():
                 return {}
     try:
@@ -145,7 +226,7 @@ def _community_nodes(lang: str, force: bool = False) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def augment_names_with_community(names: dict, force: bool = False) -> dict:
+def augment_names_with_community(names: dict, force: bool = False, bar: Bar | None = None) -> dict:
     """把社区节点表并入名称索引：官方导出已有的节点不覆盖，缺失的补齐中英文名。
 
     社区表的名称带所属比邻星域后缀（如「奥加尔星团 （地球比邻星域）」），
@@ -153,7 +234,10 @@ def augment_names_with_community(names: dict, force: bool = False) -> dict:
     """
     nodes = names.setdefault("nodes", {})
     changed = False
-    for lang in ("zh", "en"):
+    if bar is not None:
+        bar.total = 2
+        bar.update(0)
+    for done, lang in enumerate(("zh", "en"), start=1):
         for node_id, row in _community_nodes(lang, force=force).items():
             if not isinstance(row, dict):
                 continue
@@ -170,6 +254,10 @@ def augment_names_with_community(names: dict, force: bool = False) -> dict:
             else:
                 entry[lang] = value
             changed = True
+        if bar is not None:
+            bar.update(done, lang)
+    if bar is not None:
+        bar.close()
     if changed:
         C.NAMES_FILE.write_text(
             json.dumps(names, ensure_ascii=False), encoding="utf-8"

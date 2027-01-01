@@ -9,6 +9,7 @@ import json
 from . import build as B
 from . import config as C
 from . import fetch as F
+from .progress import Bar, Step
 
 
 def cmd_fetch(args) -> None:
@@ -18,12 +19,17 @@ def cmd_fetch(args) -> None:
     print(f"   服务器时间戳 {stamp}，游戏版本 {world.get('BuildLabel') or '未知'}")
 
     print("② 下载官方导出表（物品名 / 节点名 / 奖励池）…")
-    exports = F.download_exports(force=args.force)
+    bar = Bar("导出表", 0)
+    exports = F.download_exports(
+        force=args.force, bar=bar,
+        warn=lambda msg: print(f"   {msg}"),
+    )
     print(f"   中文 {len(exports.get('zh', {}))} 张，英文 {len(exports.get('en', {}))} 张")
 
     print("③ 生成名称索引 …")
     names = F.build_names(exports, force=args.force)
-    names = F.augment_names_with_community(names, force=args.force)
+    with Step("节点表", 2) as nbar:
+        names = F.augment_names_with_community(names, force=args.force, bar=nbar)
     print(f"   完整唯一名 {len(names['exact'])} 条 / 尾名 {len(names['tail'])} 条 / 节点 {len(names['nodes'])} 条")
 
 
@@ -38,9 +44,15 @@ def _load_rewards(exports: dict) -> list[dict]:
 
 
 def cmd_build(args) -> None:
-    world = F.download_worldstate()
+    if args.offline:
+        world = json.loads((C.DATA_DIR / "worldState.json").read_text(encoding="utf-8"))
+    else:
+        world = F.download_worldstate()
     names = F.augment_names_with_community(F.load_names())
-    exports = F.download_exports() if not args.offline else {}
+    if args.offline:
+        exports = {}
+    else:
+        exports = F.download_exports(bar=Bar("导出表", 0))
     rewards = _load_rewards(exports)
     snapshot = B.build_snapshot(world, names, rewards)
     if C.MARKET_DATASET_FILE.exists():
@@ -64,11 +76,13 @@ def cmd_market(args) -> None:
     catalog = M.fetch_catalog(force=args.force)
     print(f"   物品目录 {len(catalog)} 项")
 
+    bar = Bar("成交统计", len(catalog))
+
     def progress(done: int, total: int, slug: str) -> None:
-        if done == total or done % 50 == 0:
-            print(f"   {done}/{total}（{done / total * 100:.0f}%）", flush=True)
+        bar.update(done, slug)
 
     records = M.fetch_all(force=args.force, on_progress=progress)
+    bar.close()
     dataset = M.build_dataset(catalog, records)
     C.DATA_DIR.mkdir(parents=True, exist_ok=True)
     C.MARKET_DATASET_FILE.write_text(json.dumps(dataset, ensure_ascii=False), encoding="utf-8")
@@ -104,7 +118,10 @@ def cmd_export(args) -> None:
 
 
 def cmd_all(args) -> None:
-    cmd_fetch(args)
+    try:
+        cmd_fetch(args)
+    except F.FetchError as exc:
+        print(f"   官方数据下载未完成（{exc}），改用本地已有数据继续")
     if not getattr(args, "skip_market", False):
         try:
             cmd_market(args)
@@ -139,7 +156,15 @@ def main(argv=None) -> int:
     if not args.cmd:
         parser.print_help()
         return 1
-    args.func(args)
+    try:
+        args.func(args)
+    except F.FetchError as exc:
+        print(f"\n抓取失败：{exc}")
+        print("可检查网络后重新运行；已下载的部分会保留在缓存里，下次续用。")
+        return 1
+    except KeyboardInterrupt:
+        print("\n已中断。")
+        return 1
     return 0
 
 
