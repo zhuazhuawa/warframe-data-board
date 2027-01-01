@@ -47,8 +47,8 @@ COMMUNITY_NODES_URLS = {
 COMMUNITY_CACHE_HOURS = 20
 
 # ---------------- 社区行情（可选模块） ----------------
-# 物品价格官方没有，只能用社区站 warframe.market 的公开成交统计。
-# 守它的公开规则：每秒 ≤3 个请求（这里用 2）、带可识别 UA、本地缓存 20 小时。
+# 官方数据不含物品价格，只能取社区站 warframe.market 的公开成交统计。
+# 遵守其公开规则：每秒不超过 3 个请求、带可识别 UA、本地缓存 20 小时。
 MARKET_BASE = "https://api.warframe.market"
 MARKET_CATALOG_URL = f"{MARKET_BASE}/v2/items"
 MARKET_STATS_URL = f"{MARKET_BASE}/v1/items/{{slug}}/statistics"
@@ -58,7 +58,7 @@ MARKET_HEADERS = {
     "Accept": "application/json",
     "Language": "zh-hans",
 }
-MARKET_RPS = 6.0
+MARKET_RPS = 3.0
 MARKET_WORKERS = 12
 MARKET_CACHE_HOURS = 20
 MARKET_KEEP_DAYS = 90

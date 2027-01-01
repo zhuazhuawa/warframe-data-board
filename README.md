@@ -35,7 +35,7 @@ A fully offline, single-file dashboard that collects Warframe's public data and 
 ```bash
 python -m wfboard all              # 抓取 + 生成 + 导出，一条命令跑完
 python -m wfboard all --force      # 忽略本地缓存，全部重新抓取
-python -m wfboard all --skip-market# 只更新官方数据，跳过社区行情
+python -m wfboard all --skip-market   # 只更新官方数据，跳过社区行情
 python -m wfboard fetch|build|site|market|export   # 分步执行
 ```
 
@@ -48,7 +48,7 @@ python -m wfboard fetch|build|site|market|export   # 分步执行
 | 航道战节点名 | 官方 Public Export 未收录航道战节点，节点名与所属比邻星域取自社区维护的节点对照表（`WFCD/warframe-worldstate-data` 的 `solNodes` 中英文版本） |
 | 成交行情 | warframe.market 公开统计接口，中文物品名取自其公开目录 |
 
-行情抓取遵守以下限制：请求限速（默认 6 次/秒，并发 12）、携带可识别 User-Agent、本地缓存 20 小时、成交记录保留 90 天。上述参数可在 `wfboard/config.py` 中调整。
+行情抓取遵守以下限制：请求限速（默认 3 次/秒，并发 12）、携带可识别 User-Agent、本地缓存 20 小时、成交记录保留 90 天。上述参数可在 `wfboard/config.py` 中调整。
 
 ### 五、口径说明
 
@@ -65,6 +65,9 @@ python -m wfboard fetch|build|site|market|export   # 分步执行
 
 ```
 打开看板.html        生成好的看板，可直接分发
+README.md            项目说明（中英双语）
+LICENSE              许可与版权声明
+.gitignore           版本库忽略规则
 一键更新.cmd         双击更新（Windows）
 update.ps1           一键更新实际调用的脚本
 使用说明.txt         面向使用者的说明
@@ -131,7 +134,7 @@ Command line:
 ```bash
 python -m wfboard all              # fetch, build, render and export in one pass
 python -m wfboard all --force      # ignore local caches and refetch everything
-python -m wfboard all --skip-market# update official data only
+python -m wfboard all --skip-market  # update official data only
 python -m wfboard fetch|build|site|market|export   # run individual steps
 ```
 
@@ -144,7 +147,7 @@ python -m wfboard fetch|build|site|market|export   # run individual steps
 | Railjack node names | The official Public Export omits railjack nodes, so node names and their Proxima regions come from the community-maintained `solNodes` tables in `WFCD/warframe-worldstate-data`, in both Chinese and English |
 | Trade statistics | warframe.market public statistics API; Chinese item names come from its public catalogue |
 
-Market fetching is rate limited (6 requests per second, 12 workers by default), identifies itself with a descriptive User-Agent, caches responses for 20 hours and keeps 90 days of trade history. These values live in `wfboard/config.py`.
+Market fetching is rate limited (3 requests per second, 12 workers by default), identifies itself with a descriptive User-Agent, caches responses for 20 hours and keeps 90 days of trade history. These values live in `wfboard/config.py`.
 
 ### Conventions
 
@@ -161,6 +164,9 @@ Market fetching is rate limited (6 requests per second, 12 workers by default), 
 
 ```
 打开看板.html        Generated board, ready to share
+README.md            Project description (Chinese and English)
+LICENSE              Licence and copyright notice
+.gitignore           Version-control ignore rules
 一键更新.cmd         One-click updater (Windows)
 update.ps1           Script invoked by the updater
 使用说明.txt         End-user guide (Chinese)

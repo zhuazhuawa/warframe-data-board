@@ -23,8 +23,10 @@ if ($env:LOCALAPPDATA) {
     $found = Get-ChildItem -Path "$env:LOCALAPPDATA\Programs\Python" -Filter python.exe -Recurse -ErrorAction SilentlyContinue
     foreach ($f in $found) { $tries += ,@($f.FullName, @()) }
 }
-foreach ($fixed in @('C:\Python312\python.exe', 'C:\Python311\python.exe', 'C:\Python310\python.exe')) {
-    if (Test-Path -LiteralPath $fixed) { $tries += ,@($fixed, @()) }
+# 覆盖「装到盘符根目录、但没勾 PATH」的情况
+foreach ($dir in Get-ChildItem -Path ($env:SystemDrive + '\') -Filter 'Python3*' -Directory -ErrorAction SilentlyContinue) {
+    $cand = Join-Path $dir.FullName 'python.exe'
+    if (Test-Path -LiteralPath $cand) { $tries += ,@($cand, @()) }
 }
 
 $exe = $null
@@ -47,7 +49,8 @@ if (-not $exe) {
     Say ""
     exit 1
 }
-Say "      找到：$exe" 'Green'
+$ver = & $exe @exeArgs -c "import sys;print('%d.%d.%d' % sys.version_info[:3])" 2>$null
+Say "      已找到 Python $ver" 'Green'
 
 # ---------- 2. 抓数据 ----------
 Say "[2/3] 下载数据 ..." 'Gray'
