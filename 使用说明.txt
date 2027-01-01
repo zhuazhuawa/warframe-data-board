@@ -72,3 +72,4 @@ Warframe 数据看板 · 使用说明
   data\                抓下来的原始数据与本地缓存
 
 作者：hi12315 | 项目主页：https://github.com/zhuazhuawa
+许可：PolyForm Noncommercial License 1.0.0（仅限非商业用途，不得用于销售、付费服务或以营利为目的的分发）。

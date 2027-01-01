@@ -82,7 +82,13 @@ data/                抓取结果与本地缓存（不纳入版本库）
 - 周常内容（如沉沦之地当周赋能）按周轮换，需要随周次补充对应数据；未收录的周次仅展示奖励范围。
 - 社区行情为玩家成交统计，包含异常挂单与撤单影响，仅作参考。
 
-### 八、声明
+### 八、许可与声明
+
+本项目采用 **PolyForm Noncommercial License 1.0.0**：允许个人学习、研究、娱乐与自用，以及非商业组织（教育、公益、科研、公共机构）使用；**不允许任何商业用途**，包括销售、付费服务、广告变现或以营利为目的的分发。完整条款见 `LICENSE`。
+
+需要说明的是，本项目不使用 MIT 之类的宽松许可，因此不能商用；如需商业授权，请与作者联系。
+
+第三方组件：`wfboard/vendor/echarts.min.js` 为 Apache ECharts，遵循 Apache License 2.0，其许可条款不受本项目影响。
 
 本项目为玩家自制工具，与 Digital Extremes 无关联；《Warframe》及相关名称、素材版权归 Digital Extremes 所有。数据来源于公开接口，请遵守各接口的使用条款，避免高频请求。
 
@@ -165,6 +171,12 @@ data/                Fetched data and local caches (not versioned)
 - Weekly content such as Descendia arcanes rotates; a new week requires its data to be added, otherwise only the reward range is shown.
 - Community statistics include cancelled and outlier listings and are indicative only.
 
-### Notice
+### License and notice
+
+This project is licensed under the **PolyForm Noncommercial License 1.0.0**: personal study, research, hobby use and use by noncommercial organizations are permitted, while **any commercial use is not**, including resale, paid services, advertising monetisation or distribution for profit. See `LICENSE` for the full terms.
+
+It is deliberately not released under a permissive licence such as MIT, so commercial use is not granted. For commercial licensing, contact the author.
+
+Third-party component: `wfboard/vendor/echarts.min.js` is Apache ECharts under the Apache License 2.0; its terms are unaffected by this project's licence.
 
 A fan-made tool, not affiliated with Digital Extremes. Warframe and related names and assets are property of Digital Extremes. All data comes from public endpoints; respect each endpoint's terms and avoid aggressive request rates.
