@@ -68,6 +68,7 @@ python -m wfboard fetch|build|site|market|export   # 分步执行
 - **集团任务**：只列本周确有任务节点的集团，名称采用游戏内中文译名（均衡仲裁者、中枢苏达、钢铁防线、佩兰数列、血色面纱、新世间等）。
 - **MOD 与赋能**：按零级与最高等级分别统计，行情页可筛「全部等级 / 只看零级 / 只看满级」。
 - **中位价**：按成交量加权的近期成交中位价，比挂单价更接近真实成交；成交笔数偏少的物品波动较大，不宜作为定价依据。
+- **行情筛选**：支持全部价格、低于此价（快捷 ≤10 / ≤20 / ≤50，默认 10）、高于此价（快捷 ≥50 / ≥100 / ≥500，默认 50）与自定义价格区间（快捷 10–50 / 50–100 / 100–500）；无可比价格的物品不参与价格筛选。点击任一物品进入单品走势，左上角可返回列表，筛选条件与滚动位置保留。
 
 ### 六、目录结构
 
@@ -176,6 +177,7 @@ Market fetching is rate limited (3 requests per second, 12 workers by default), 
 - **Sortie reward pool**: official reward names are translated into Chinese; drop chances are the official percentages.
 - **Mods and arcanes**: tracked separately at rank 0 and max rank; the prices tab filters by all ranks, unranked only or maxed only.
 - **Median price**: volume-weighted median of recent trades, closer to actual settlements than listing prices. Items with low volume are volatile and should not be treated as a reference price.
+- **Price filters**: all prices, below a value (quick values ≤10 / ≤20 / ≤50, default 10), above a value (quick values ≥50 / ≥100 / ≥500, default 50) and a custom range (quick values 10–50 / 50–100 / 100–500). Rows without a comparable price are excluded while a price filter is active. Clicking an item opens its price history; Back in the top-left corner returns to the list with filters and scroll position preserved.
 
 ### Repository layout
 

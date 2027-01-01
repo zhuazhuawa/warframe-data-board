@@ -100,6 +100,20 @@ footer .licenseNote{margin:6px 0 0;font-size:12px;color:var(--muted);line-height
   .latestNote{margin:12px auto 0;max-width:760px;text-align:center;font-size:12.5px;color:var(--muted)}
   /* ---------- 行情页 ---------- */
   .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+  .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:14px 16px;align-items:end;margin:0 0 4px}
+  .fgroup{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .fgroup>label.flabel{font-size:11.5px;color:var(--muted);letter-spacing:.02em;line-height:1.2}
+  .fgroup.grow,.fgroup.wide{grid-column:span 2}
+  .fgroup .seg{align-self:flex-start;max-width:100%;flex-wrap:wrap;row-gap:3px}
+  .filters .search{flex:none;min-width:0;display:block}
+  .filters select{max-width:none;width:100%}
+  .filters .num{width:100%;justify-content:space-between}
+  .filters .num input{width:100%;text-align:right}
+  .fbtns{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .filter-row{display:flex;justify-content:flex-end;align-items:center;min-height:20px;margin:4px 0 12px}
+  .pdetail-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+  .pdetail-bar .hint{margin:0}
+  @media (max-width:760px){.fgroup.grow,.fgroup.wide{grid-column:span 1}}
   .search{position:relative;flex:1 1 240px;min-width:190px}
   .search input{width:100%;padding:9px 12px 9px 34px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);font-size:14px;outline:none;font-family:inherit}
   .search input:focus{border-color:var(--gold-dim);box-shadow:0 0 0 3px rgba(217,180,91,.10)}
@@ -119,7 +133,8 @@ footer .licenseNote{margin:6px 0 0;font-size:12px;color:var(--muted);line-height
   select{background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;font-family:inherit;cursor:pointer;max-width:240px}
   .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
   .ptable{min-width:940px}
-  .ptable thead th{position:sticky;top:0;background:#0d131a;cursor:pointer;user-select:none;padding:11px 10px}
+  .ptable thead th{position:sticky;top:0;background:#0d131a;cursor:pointer;user-select:none;padding:12px 16px;white-space:nowrap}
+  .ptable td{padding:10px 16px}
   .ptable thead th:hover{color:var(--gold)}
   .ptable thead th.active{color:var(--gold)}
   .ptable thead th .arrow{opacity:.6;font-size:10px;margin-left:3px}
@@ -247,24 +262,56 @@ footer .licenseNote{margin:6px 0 0;font-size:12px;color:var(--muted);line-height
 
   <!-- ============ 行情 ============ -->
   <section id="view-prices" class="hidden">
+    <div id="plistView">
     <div class="card">
       <h2><span data-i18n="prices.list"></span></h2>
       <p class="hint" data-i18n="prices.listHint"></p>
-      <div class="controls">
-        <label class="search">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
-          <input id="pq" type="search" autocomplete="off" placeholder="" />
-        </label>
-        <select id="pcat"></select>
-        <div class="seg" id="prank"></div>
-        <div class="seg" id="pvol"></div>
-        <label class="num">
-          <span data-i18n="pvol.custom"></span>
-          <input id="pmin" type="number" min="0" step="10" inputmode="numeric" />
-        </label>
-        <button class="btn ghost" id="preset" data-i18n="btn.reset"></button>
-        <span class="filter-note" id="pnote"></span>
+      <div class="filters">
+        <div class="fgroup grow">
+          <label class="flabel" data-i18n="pf.search"></label>
+          <label class="search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
+            <input id="pq" type="search" autocomplete="off" placeholder="" />
+          </label>
+        </div>
+        <div class="fgroup">
+          <label class="flabel" data-i18n="pf.cat"></label>
+          <select id="pcat"></select>
+        </div>
+        <div class="fgroup wide">
+          <label class="flabel" data-i18n="pf.rank"></label>
+          <div class="seg" id="prank"></div>
+        </div>
+        <div class="fgroup wide">
+          <label class="flabel" data-i18n="pf.vol"></label>
+          <div class="seg" id="pvol"></div>
+        </div>
+        <div class="fgroup">
+          <label class="flabel" data-i18n="pf.volCustom"></label>
+          <label class="num"><input id="pmin" type="number" min="0" step="10" inputmode="numeric" /></label>
+        </div>
+        <div class="fgroup wide">
+          <label class="flabel" data-i18n="pf.price"></label>
+          <div class="seg" id="pprice"></div>
+        </div>
+        <div class="fgroup hidden" id="pvalWrap">
+          <label class="flabel" id="pvalLabel"></label>
+          <label class="num"><input id="pval" type="number" min="0" step="10" inputmode="numeric" /></label>
+        </div>
+        <div class="fgroup hidden" id="phiWrap">
+          <label class="flabel" data-i18n="price.hi"></label>
+          <label class="num"><input id="phi" type="number" min="0" step="10" inputmode="numeric" /></label>
+        </div>
+        <div class="fgroup wide">
+          <label class="flabel" data-i18n="pf.preset"></label>
+          <div class="seg" id="ppreset"></div>
+        </div>
+        <div class="fgroup">
+          <label class="flabel">&nbsp;</label>
+          <div class="fbtns"><button class="btn ghost" id="preset" data-i18n="btn.reset"></button></div>
+        </div>
       </div>
+      <div class="filter-row"><span class="filter-note" id="pnote"></span></div>
       <div class="table-wrap">
         <table class="ptable">
           <thead>
@@ -286,18 +333,23 @@ footer .licenseNote{margin:6px 0 0;font-size:12px;color:var(--muted);line-height
       </div>
       <button class="more hidden" id="pmore"></button>
     </div>
+    </div>
 
+    <div id="pdetailView" class="hidden">
     <div class="card">
-      <h2><span data-i18n="prices.item"></span></h2>
-      <p class="hint" data-i18n="prices.itemHint"></p>
-      <div class="row" style="margin-bottom:12px">
+      <div class="pdetail-bar">
+        <button class="btn ghost" id="pback" data-i18n="btn.back"></button>
+        <p class="hint" data-i18n="prices.itemHint"></p>
+      </div>
+      <div class="row" style="margin-bottom:14px">
         <div class="head">
           <div class="title" id="pname">—</div>
           <div class="sub" id="pslug"></div>
         </div>
         <div class="meta" id="pmini"></div>
       </div>
-      <div class="chart" id="pchart" style="height:400px"></div>
+      <div class="chart" id="pchart" style="height:440px"></div>
+    </div>
     </div>
   </section>
 
@@ -402,9 +454,28 @@ const I18N = {
     "tab.prices": "物品行情",
     "tab.pricesSub": "全部可交易物品",
     "prices.list": "行情榜",
-    "prices.listHint": "点击表头依次切换降序、升序与默认排序（按成交量）；无数据的行始终排在最后。点击表格行查看对应走势。价格单位为白金；MOD 与赋能按零级、满级分别统计，可用等级筛选只看零级或只看满级；成交量下限可自定义。「—」表示缺少可比的历史窗口。",
+    "prices.listHint": "点击表头依次切换降序、升序与默认排序（按成交量）；无数据的行始终排在最后。价格单位为白金，可按全部价格、低于此价、高于此价或自定义区间筛选；MOD 与赋能按零级、满级分别统计，可用等级筛选只看零级或只看满级；成交量下限可自定义。「—」表示缺少可比的历史窗口。点击任意一行进入该物品的走势详情，详情页左上角可返回列表。",
     "prices.item": "单品走势",
-    "prices.itemHint": "点击任一行切换物品：曲线为每日中位价，柱状为当日成交量。",
+    "prices.itemHint": "曲线为每日中位价，柱状为当日成交量；点击左上角返回列表可继续筛选其他物品。",
+    "pf.search": "搜索",
+    "pf.cat": "分类",
+    "pf.rank": "等级",
+    "pf.vol": "30 日成交量下限",
+    "pf.volCustom": "自定义最低成交量",
+    "pf.price": "价格范围",
+    "pf.preset": "快捷取值",
+    "price.all": "全部价格",
+    "price.lt": "低于此价",
+    "price.gt": "高于此价",
+    "price.range": "价格区间",
+    "price.hi": "最高价（白金）",
+    "price.valLt": "低于（白金）",
+    "price.valGt": "高于（白金）",
+    "price.valLo": "最低价（白金）",
+    "btn.back": "‹ 返回列表",
+    "pnote.priceLt": "低于 {v} 白金",
+    "pnote.priceGt": "高于 {v} 白金",
+    "pnote.priceRange": "{a}–{b} 白金",
     "pth.name": "物品",
     "pnote.default": "默认排序（成交量）",
     "pnote.asc": "升序",
@@ -544,9 +615,28 @@ const I18N = {
     "tab.prices": "Prices",
     "tab.pricesSub": "All tradable items",
     "prices.list": "Price board",
-    "prices.listHint": "Clicking a header cycles descending, ascending and the default order (by volume); rows without data always stay at the end. Click a row to load its chart. Prices are in platinum; mods and arcanes are tracked at rank 0 and max rank separately and can be filtered by rank; the volume floor is adjustable. A dash means no comparable historical window.",
+    "prices.listHint": "Clicking a header cycles descending, ascending and the default order (by volume); rows without data always stay at the end. Prices are in platinum and can be filtered as all prices, below a value, above a value or a custom range; mods and arcanes are tracked at rank 0 and max rank separately and can be filtered by rank; the volume floor is adjustable. A dash means no comparable historical window. Clicking a row opens that item's price history; use Back on the detail page to return to the list.",
     "prices.item": "Item trend",
-    "prices.itemHint": "Click any row to switch item: the line is the daily median price, the bars are daily volume.",
+    "prices.itemHint": "The line is the daily median and the bars are daily volume; Back returns to the list to keep filtering.",
+    "pf.search": "Search",
+    "pf.cat": "Category",
+    "pf.rank": "Rank",
+    "pf.vol": "Minimum 30-day volume",
+    "pf.volCustom": "Custom volume floor",
+    "pf.price": "Price range",
+    "pf.preset": "Quick values",
+    "price.all": "All prices",
+    "price.lt": "Below",
+    "price.gt": "Above",
+    "price.range": "Custom range",
+    "price.hi": "Upper bound (platinum)",
+    "price.valLt": "Below (platinum)",
+    "price.valGt": "Above (platinum)",
+    "price.valLo": "Lower bound (platinum)",
+    "btn.back": "‹ Back to list",
+    "pnote.priceLt": "below {v} platinum",
+    "pnote.priceGt": "above {v} platinum",
+    "pnote.priceRange": "{a}–{b} platinum",
     "pth.name": "Item",
     "pnote.default": "default order (volume)",
     "pnote.asc": "ascending",
@@ -926,7 +1016,10 @@ const MK = DATA.market || null;
 const PC = { name: 1, zh: 2, cat: 3, lastMed: 5, lastIdx: 6, min: 8, max: 9,
              med7: 10, pct7: 11, med30: 12, pct30: 13, vol7: 14, vol30: 15, series: 17,
              rank: 18, maxRank: 19, key: 20 };
-const P = { q: "", cat: "all", rank: "all", minVol: (MK && MK.min_volume_default) || 0, sortKey: "", dir: -1, limit: 60, cur: null };
+const P = { q: "", cat: "all", rank: "all", minVol: (MK && MK.min_volume_default) || 0,
+            priceMode: "all", priceVal: null, priceHi: null,
+            sortKey: "", dir: -1, limit: 60, cur: null };
+let pListScroll = 0;
 let pchart = null;
 
 const pName = row => (LANG === "zh" ? (row[PC.zh] || row[PC.name]) : (row[PC.name] || row[PC.zh]));
@@ -935,6 +1028,8 @@ const pAlt = row => {
   return LANG === "zh" ? (zh && en && zh !== en ? en : "") : (en && zh && zh !== en ? zh : "");
 };
 const pfmt = v => (v == null || v === "" ? "—" : Number(v).toLocaleString(LANG === "zh" ? "zh-CN" : "en-US"));
+const pPriceOf = r => r[PC.med7] ?? r[PC.med30] ?? r[PC.lastMed];
+const pNum = v => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 const pDay = idx => (!MK || idx == null || idx < 0 || idx >= MK.days.length ? "—" : MK.days[idx].slice(5));
 const pRankTag = row => {
   if (!row || !(row[PC.maxRank] > 0)) return "";
@@ -954,6 +1049,20 @@ function pFiltered() {
       if (P.rank === "max" && r[PC.rank] !== mr) return false;
     }
     if (minVol > 0 && (r[PC.vol30] || 0) < minVol) return false;
+    if (P.priceMode !== "all") {
+      const v = pPriceOf(r);
+      if (v == null) return false;                       /* 无可比价格的行不参与价格筛选 */
+      const val = pNum(P.priceVal);
+      const hi = pNum(P.priceHi);
+      if (P.priceMode === "lt" && !(val != null && v < val)) return false;
+      if (P.priceMode === "gt" && !(val != null && v > val)) return false;
+      if (P.priceMode === "range") {
+        const lo2 = val == null ? -Infinity : val;
+        const hi2 = hi == null ? Infinity : hi;
+        const a = Math.min(lo2, hi2), b = Math.max(lo2, hi2);
+        if (v < a || v > b) return false;
+      }
+    }
     if (!q) return true;
     return (r[PC.name] || "").toLowerCase().includes(q)
         || (r[PC.zh] || "").toLowerCase().includes(q)
@@ -1031,10 +1140,18 @@ function pRenderTable() {
   }
   const th = P.sortKey ? document.querySelector(`.ptable thead th[data-pkey="${P.sortKey}"]`) : null;
   const colName = th ? th.textContent.replace(/[▼▲]/g, "").trim() : "";
+  const val = pNum(P.priceVal), hi = pNum(P.priceHi);
+  const priceNote =
+      P.priceMode === "lt" && val != null ? ` · ${t("pnote.priceLt", { v: pfmt(val) })}`
+    : P.priceMode === "gt" && val != null ? ` · ${t("pnote.priceGt", { v: pfmt(val) })}`
+    : P.priceMode === "range" && (val != null || hi != null)
+      ? ` · ${t("pnote.priceRange", { a: val == null ? "—" : pfmt(val), b: hi == null ? "—" : pfmt(hi) })}`
+    : "";
   document.getElementById("pnote").textContent = `${pfmt(rows.length)} / ${pfmt(MK.items.length)}`
     + (P.sortKey
         ? ` · ${colName} ${P.dir > 0 ? t("pnote.asc") : t("pnote.desc")} ${P.dir > 0 ? "▲" : "▼"}`
-        : ` · ${t("pnote.default")}`);
+        : ` · ${t("pnote.default")}`)
+    + priceNote;
   document.querySelectorAll(".ptable thead th").forEach(th => {
     const active = th.getAttribute("data-pkey") === P.sortKey;
     th.classList.toggle("active", active);
@@ -1083,7 +1200,7 @@ function pDraw(row) {
   const volLabel = LANG === "zh" ? "成交量" : "Volume";
   pchart.setOption({
     backgroundColor: "transparent",
-    grid: { left: 56, right: 62, top: 40, bottom: 44 },
+    grid: { left: 62, right: 68, top: 66, bottom: 46 },
     tooltip: {
       trigger: "axis",
       backgroundColor: "rgba(17,24,32,.95)",
@@ -1095,7 +1212,7 @@ function pDraw(row) {
         return [params[0].axisValue].concat(lines).join("<br/>");
       }
     },
-    legend: { top: 2, right: 8, textStyle: { color: "#8798a8", fontSize: 12 } },
+    legend: { top: 6, left: "center", itemGap: 18, textStyle: { color: "#8798a8", fontSize: 12 } },
     xAxis: {
       type: "category",
       data: MK.days.map(d => d.slice(5)),
@@ -1119,23 +1236,47 @@ function pDraw(row) {
   }, true);
 }
 
+function pDetailOpen() {
+  return !document.getElementById("pdetailView").classList.contains("hidden");
+}
+
 function pRenderItem() {
-  if (!MK) return;
-  if (!P.cur) {
-    const rows = pFiltered();
-    P.cur = rows.length ? rows[0] : MK.items[0] || null;
-  }
-  const tag = P.cur ? pRankTag(P.cur) : "";
-  document.getElementById("pname").textContent = P.cur ? pName(P.cur) + (tag ? ` · ${tag}` : "") : "—";
-  document.getElementById("pslug").textContent = P.cur ? [pAlt(P.cur), P.cur[0]].filter(Boolean).join(" · ") : "";
+  if (!MK || !P.cur) return;
+  const tag = pRankTag(P.cur);
+  document.getElementById("pname").textContent = pName(P.cur) + (tag ? ` · ${tag}` : "");
+  document.getElementById("pslug").textContent = [pAlt(P.cur), P.cur[0]].filter(Boolean).join(" · ");
   pRenderMini(P.cur);
-  if (pchart && P.cur) pDraw(P.cur);
+  if (pchart) pDraw(P.cur);
+}
+
+/* 进入单品详情：隐藏列表、显示详情，再按可见尺寸初始化图表 */
+function pOpenDetail(row) {
+  if (!row) return;
+  P.cur = row;
+  pListScroll = window.scrollY;
+  document.getElementById("plistView").classList.add("hidden");
+  document.getElementById("pdetailView").classList.remove("hidden");
+  pRenderItem();
+  pInitChart();
+  if (pchart) pchart.resize();
+  const tabs = document.getElementById("tabs");
+  if (tabs) {
+    const top = window.scrollY + tabs.getBoundingClientRect().top - 14;
+    window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+  }
+}
+
+function pCloseDetail() {
+  document.getElementById("pdetailView").classList.add("hidden");
+  document.getElementById("plistView").classList.remove("hidden");
+  pRenderTable();
+  window.scrollTo({ top: pListScroll, behavior: "auto" });
 }
 
 function pRender() {
   if (!MK) return;
   pRenderTable();
-  pRenderItem();
+  if (pDetailOpen()) pRenderItem();
 }
 
 function pSyncVol() {
@@ -1164,11 +1305,18 @@ function pInitStatic() {
   }).join("");
   document.getElementById("pq").placeholder = t("pl.search");
   pSyncVol();
+  const pr = document.getElementById("pprice");
+  if (pr) {
+    pr.innerHTML = [["all", "price.all"], ["lt", "price.lt"], ["gt", "price.gt"], ["range", "price.range"]]
+      .map(([v, k]) => `<button data-v="${v}">${esc(t(k))}</button>`).join("");
+    pSyncPrice();
+  }
 }
 
 function pInitChart() {
   const el = document.getElementById("pchart");
   if (!el || !window.echarts || !MK) return;
+  if (!el.clientWidth) return;                 /* 容器隐藏时不初始化，避免宽高为 0 */
   if (!pchart) {
     pchart = echarts.getInstanceByDom(el) || echarts.init(el, null, { renderer: "canvas" });
     if (window.ResizeObserver) new ResizeObserver(() => { if (el.clientWidth) pchart.resize(); }).observe(el);
@@ -1205,17 +1353,75 @@ document.getElementById("pmin").addEventListener("input", e => {
   });
   pRender();
 });
+const PPRICE_PRESETS = { lt: [10, 20, 50], gt: [50, 100, 500], range: [[10, 50], [50, 100], [100, 500]] };
+
+function pSyncPrice() {
+  document.querySelectorAll("#pprice button").forEach(b => b.classList.toggle("on", b.dataset.v === P.priceMode));
+  const lt = P.priceMode === "lt", gt = P.priceMode === "gt", rg = P.priceMode === "range";
+  document.getElementById("pvalWrap").classList.toggle("hidden", !(lt || gt || rg));
+  document.getElementById("phiWrap").classList.toggle("hidden", !rg);
+  document.getElementById("pvalLabel").textContent =
+    rg ? t("price.valLo") : (gt ? t("price.valGt") : t("price.valLt"));
+  document.getElementById("pval").value = P.priceVal == null ? "" : P.priceVal;
+  document.getElementById("phi").value = P.priceHi == null ? "" : P.priceHi;
+  const list = PPRICE_PRESETS[P.priceMode] || [];
+  const box = document.getElementById("ppreset");
+  box.classList.toggle("hidden", !list.length);
+  box.innerHTML = list.map((v, i) => {
+    const lo = Array.isArray(v) ? v[0] : v, hi = Array.isArray(v) ? v[1] : null;
+    const on = (P.priceVal === lo && (Array.isArray(v) ? P.priceHi === hi : true)) ? " class=\"on\"" : "";
+    const label = Array.isArray(v) ? `${lo}–${hi}` : (P.priceMode === "gt" ? `\u2265 ${lo}` : `\u2264 ${lo}`);
+    return `<button data-i="${i}"${on}>${esc(label)}</button>`;
+  }).join("");
+}
+
+document.getElementById("pprice").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  P.priceMode = b.dataset.v;
+  if (P.priceMode === "lt" && P.priceVal == null) P.priceVal = 10;
+  if (P.priceMode === "gt" && P.priceVal == null) P.priceVal = 50;
+  if (P.priceMode === "all") { P.priceVal = null; P.priceHi = null; }
+  P.limit = 60;
+  pSyncPrice();
+  pRender();
+});
+
+document.getElementById("ppreset").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const v = (PPRICE_PRESETS[P.priceMode] || [])[Number(b.dataset.i)];
+  if (v === undefined) return;
+  if (Array.isArray(v)) { P.priceVal = v[0]; P.priceHi = v[1]; }
+  else { P.priceVal = v; P.priceHi = null; }
+  P.limit = 60;
+  pSyncPrice();
+  pRender();
+});
+
+function pOnPriceInput(input, field) {
+  input.addEventListener("input", e => {
+    const raw = e.target.value.trim();
+    P[field] = raw === "" ? null : Math.max(0, Math.round(Number(raw) || 0));
+    P.limit = 60;
+    pSyncPrice();
+    pRender();
+  });
+}
+pOnPriceInput(document.getElementById("pval"), "priceVal");
+pOnPriceInput(document.getElementById("phi"), "priceHi");
+
 document.getElementById("preset").addEventListener("click", () => {
   P.q = ""; P.cat = "all"; P.rank = "all"; P.minVol = (MK && MK.min_volume_default) || 0;
+  P.priceMode = "all"; P.priceVal = null; P.priceHi = null;
   P.sortKey = ""; P.dir = -1; P.limit = 60;
   document.getElementById("pq").value = "";
   pInitStatic();
+  pSyncPrice();
   pRender();
 });document.getElementById("ptbody").addEventListener("click", e => {
   const tr = e.target.closest("tr[data-key]"); if (!tr) return;
-  const row = pFind(tr.dataset.key);
-  if (row) { P.cur = row; pRenderTable(); pRenderItem(); }
+  pOpenDetail(pFind(tr.dataset.key));
 });
+document.getElementById("pback").addEventListener("click", pCloseDetail);
 document.getElementById("pmore").addEventListener("click", () => { P.limit += 60; pRenderTable(); });
 document.querySelectorAll(".ptable thead th").forEach(th => {
   th.addEventListener("click", () => {
@@ -1244,7 +1450,7 @@ function renderAll() {
   renderSyndicates();
   const priceTab = document.querySelector('#tabs button[data-tab="prices"]');
   if (priceTab) priceTab.style.display = MK ? "" : "none";
-  if (MK) { pInitStatic(); pRender(); if (pchart) pDraw(P.cur); }
+  if (MK) { pInitStatic(); pRender(); if (pDetailOpen() && pchart) pDraw(P.cur); }
 }
 
 /* 每秒只刷新倒计时文字 */
@@ -1278,7 +1484,7 @@ function showTab(name) {
     const el = document.getElementById("view-" + key);
     if (el) el.classList.toggle("hidden", key !== name);
   });
-  if (name === "prices" && MK) { pInitChart(); pDraw(P.cur); }
+  if (name === "prices" && MK && pDetailOpen()) { pInitChart(); pDraw(P.cur); }
 }
 
 /* 支持在地址后带 #页签 直接打开对应栏目 */
