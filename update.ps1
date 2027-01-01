@@ -1,4 +1,4 @@
-# 一键更新：从 Digital Extremes 官方接口重新抓一遍，重生成「打开看板.html」
+﻿# 一键更新：从 Digital Extremes 官方接口重新抓一遍，重生成「打开看板.html」
 # 只用 Python 标准库，不需要 pip 装任何东西。
 
 $ErrorActionPreference = 'Stop'
@@ -49,7 +49,7 @@ if (-not $exe) {
     Say ""
     exit 1
 }
-$ver = & $exe @exeArgs -c "import sys;print('%d.%d.%d' % sys.version_info[:3])" 2>$null
+$ver = & $exe @exeArgs -c "import sys;print(sys.version.split()[0])" 2>$null
 Say "      已找到 Python $ver" 'Green'
 
 # ---------- 2. 抓数据 ----------
