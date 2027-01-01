@@ -84,9 +84,13 @@ data/                抓取结果与本地缓存（不纳入版本库）
 
 ### 八、许可与声明
 
-本项目采用 **PolyForm Noncommercial License 1.0.0**：允许个人学习、研究、娱乐与自用，以及非商业组织（教育、公益、科研、公共机构）使用；**不允许任何商业用途**，包括销售、付费服务、广告变现或以营利为目的的分发。完整条款见 `LICENSE`。
+版权所有 © 2027 hi12315（https://github.com/zhuazhuawa）。保留所有权利。
 
-需要说明的是，本项目不使用 MIT 之类的宽松许可，因此不能商用；如需商业授权，请与作者联系。
+本项目采用 **PolyForm Noncommercial License 1.0.0**：允许个人学习、研究、娱乐与自用，以及非商业组织（教育、公益、科研、公共机构）使用；**仅供个人学习与研究使用，严禁任何形式的商业用途**，包括销售、付费服务、广告变现或以营利为目的的分发。完整条款见 `LICENSE`。
+
+未采用 MIT 等宽松许可，因此不授予商业使用权利；如需商业授权，请与作者联系。
+
+**署名要求**：在任何修改、派生作品或其他形式的分发中，必须在适当的位置明确注明原作者 hi12315 及其贡献，并保留本版权声明与许可说明；不得以任何方式暗示原作者为你的修改或分发提供担保或背书。
 
 第三方组件：`wfboard/vendor/echarts.min.js` 为 Apache ECharts，遵循 Apache License 2.0，其许可条款不受本项目影响。
 
@@ -173,9 +177,13 @@ data/                Fetched data and local caches (not versioned)
 
 ### License and notice
 
-This project is licensed under the **PolyForm Noncommercial License 1.0.0**: personal study, research, hobby use and use by noncommercial organizations are permitted, while **any commercial use is not**, including resale, paid services, advertising monetisation or distribution for profit. See `LICENSE` for the full terms.
+Copyright (c) 2027 hi12315 (https://github.com/zhuazhuawa). All rights reserved.
 
-It is deliberately not released under a permissive licence such as MIT, so commercial use is not granted. For commercial licensing, contact the author.
+This project is licensed under the **PolyForm Noncommercial License 1.0.0**: personal study, research, hobby use and use by noncommercial organizations are permitted. It is provided **for personal study and research only, and commercial use of any kind is strictly prohibited**, including resale, paid services, advertising monetisation or distribution for profit. See `LICENSE` for the full terms.
+
+It is deliberately not released under a permissive licence such as MIT, so no commercial rights are granted. For commercial licensing, contact the author.
+
+**Attribution**: any modification, derivative work or other form of distribution must clearly credit the original author hi12315 and their contribution in an appropriate place, and must retain this copyright and licence notice. You may not imply that the original author endorses or warrants your modification or distribution.
 
 Third-party component: `wfboard/vendor/echarts.min.js` is Apache ECharts under the Apache License 2.0; its terms are unaffected by this project's licence.
 
